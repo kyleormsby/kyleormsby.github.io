@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ℝP² and ℝP³ from the subdivided crosspolytope</title>
+<link rel="stylesheet" href="/vendor/fonts/fonts.css">
+<style>
+/* Layout: a large 3D stage on the left with its controls; a reading column on the right
+   (what you are seeing, legend, computed table). Stacks to one column on narrow screens. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --fg: #172033;
+  --muted: #5b667a;
+  --line: #d5dbe4;
+  --a: #1c7c8f;      /* A: complement of the open star */
+  --b: #c97a12;      /* B: closed star of the pole */
+  --ab: #b42d68;     /* A ∩ B: the link */
+  --focus: #2456d6;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: "Newsreader", Georgia, serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #1a202b; --fg: #e7ecf3; --muted: #9aa6b8; --line: #2e3745;
+    --a: #5cc4d8; --b: #f0b456; --ab: #f07aa8; --focus: #8fb0ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #1a202b; --fg: #e7ecf3; --muted: #9aa6b8; --line: #2e3745;
+  --a: #5cc4d8; --b: #f0b456; --ab: #f07aa8; --focus: #8fb0ff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: light dark; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+header h1 { font-family: var(--font-display); font-weight: 500; font-size: 1.8rem; line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); max-width: 70ch; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage-col, .read-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button {
+  font: inherit; font-weight: 500; color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+.tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.stage {
+  position: relative; width: 100%; max-width: 100%; aspect-ratio: 1 / 1; max-height: 72vh;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+}
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.stage canvas.dragging { cursor: grabbing; }
+.hint { position: absolute; left: 12px; bottom: 10px; right: 12px; font-size: 12.5px; color: var(--muted); pointer-events: none; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.slider { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
+.slider label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.slider input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--fg); }
+.btn {
+  font: inherit; font-weight: 500; color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer;
+}
+.btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 7px;
+  color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 10px; cursor: pointer;
+}
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { opacity: 0.25; }
+.sw { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+.sw.a { background: var(--a); } .sw.b { background: var(--b); } .sw.ab { background: var(--ab); }
+h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; margin: 0 0 4px; }
+.read-col p { margin: 0; max-width: 62ch; }
+.read-col section { display: flex; flex-direction: column; gap: 6px; }
+.model { color: var(--muted); font-size: 14px; }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+tr.on td { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+td .sw { display: inline-block; margin-right: 7px; vertical-align: -1px; }
+.note { font-size: 13px; color: var(--muted); }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.top > div { min-width: 0; }
+.dims { display: flex; gap: 6px; align-items: center; }
+.dims span { font-size: 13px; color: var(--muted); }
+.read-col #model { display: flex; flex-direction: column; gap: 6px; }
+.tabs button, .btn, .chip, .slider label, .dims span, table, .hint { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; }
+th { font-size: 10.5px; letter-spacing: 0.12em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="h1"></h1>
+      <p id="sub"></p>
+    </div>
+    <div class="dims" role="group" aria-label="Dimension">
+      <span>Show</span>
+      <button class="btn" id="dim-3" type="button" data-n="3" aria-pressed="false">RP²</button>
+      <button class="btn" id="dim-4" type="button" data-n="4" aria-pressed="true">RP³</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="stage-col">
+      <div class="tabs" role="tablist" aria-label="View">
+        <button role="tab" id="tab-overview" data-mode="overview" aria-selected="true">Decomposition</button>
+        <button role="tab" id="tab-retract" data-mode="retract" aria-selected="false"></button>
+        <button role="tab" id="tab-contract" data-mode="contract" aria-selected="false">B ≃ point</button>
+        <button role="tab" id="tab-round" data-mode="round" aria-selected="false"></button>
+      </div>
+
+      <div class="stage">
+        <canvas id="view" tabindex="0"></canvas>
+        <div class="hint" id="hint"></div>
+      </div>
+
+      <div class="controls">
+        <div class="chips" id="chips">
+          <button class="chip" id="chip-a" data-kind="a" aria-pressed="true"><span class="sw a"></span>A</button>
+          <button class="chip" id="chip-b" data-kind="b" aria-pressed="true"><span class="sw b"></span>B</button>
+          <button class="chip" id="chip-ab" data-kind="link" aria-pressed="true"><span class="sw ab"></span>A ∩ B</button>
+        </div>
+        <div class="slider" id="sliderbox" hidden>
+          <label for="u" id="ulabel">Progress</label>
+          <input type="range" id="u" min="0" max="1" step="0.001" value="0">
+          <button class="btn" id="play" type="button">Play</button>
+        </div>
+        <button class="btn" id="cut" type="button" aria-pressed="false">Cutaway</button>
+      </div>
+    </div>
+
+    <div class="read-col">
+      <section>
+        <h2 id="mode-title"></h2>
+        <p id="mode-text"></p>
+      </section>
+
+      <section>
+        <h2>The model</h2>
+        <div id="model"></div>
+      </section>
+
+      <section>
+        <h2>Computed from the complex</h2>
+        <div class="tablebox">
+          <table>
+            <thead><tr><th>Piece</th><th>f-vector</th><th>Betti mod 2</th><th>Type</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="note">The f-vector counts simplices by dimension. Counts and Betti numbers are computed in your browser from the quotient complex, by row reduction over F₂.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/three/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var SUP = { 1: "¹", 2: "²", 3: "³", 4: "⁴" };
+
+  /* ---------- combinatorial model ---------- */
+  function buildModel(n) {
+    var faces = [];
+    (function rec(i, cur) {
+      if (i > n) { if (cur.length) faces.push(cur.slice()); return; }
+      rec(i + 1, cur);
+      cur.push(i); rec(i + 1, cur); cur.pop();
+      cur.push(-i); rec(i + 1, cur); cur.pop();
+    })(1, []);
+    var key = function (F) { return F.join(","); };
+    var neg = function (F) { return F.map(function (x) { return -x; }); };
+    var subset = function (F, G) { return F.length < G.length && F.every(function (x) { return G.indexOf(x) >= 0; }); };
+    var chains = [];
+    (function ext(chain) {
+      if (chain.length) chains.push(chain.slice());
+      if (chain.length === n) return;
+      var last = chain[chain.length - 1];
+      faces.forEach(function (G) {
+        if (!last || subset(last, G)) { chain.push(G); ext(chain); chain.pop(); }
+      });
+    })([]);
+    var ckey = function (c) { return c.map(key).join("|"); };
+    var canon = function (c) { var a = ckey(c), b = ckey(c.map(neg)); return a < b ? a : b; };
+    var quotient = new Map();
+    chains.forEach(function (c) { var k = canon(c); if (!quotient.has(k)) quotient.set(k, c); });
+    return { chains: chains, quotient: Array.from(quotient.values()), canon: canon };
+  }
+  function pieceTest(n) {
+    var has = function (F) { return F.indexOf(n) >= 0 || F.indexOf(-n) >= 0; };
+    return function (c) {
+      var inB = c.every(function (F) { return F.indexOf(n) >= 0; }) || c.every(function (F) { return F.indexOf(-n) >= 0; });
+      var inA = !c.some(function (F) { return F.length === 1 && has(F); });
+      return { ALL: true, A: inA, B: inB, AB: inA && inB, CORE: c.every(function (F) { return !has(F); }) };
+    };
+  }
+  function betti(simplices, canon) {
+    var byDim = [];
+    simplices.forEach(function (c) { (byDim[c.length - 1] = byDim[c.length - 1] || []).push(c); });
+    var idx = byDim.map(function (list) { var m = new Map(); list.forEach(function (c, i) { m.set(canon(c), i); }); return m; });
+    var ranks = [0];
+    for (var d = 1; d < byDim.length; d++) {
+      var piv = new Map(), r = 0;
+      byDim[d].forEach(function (c) {
+        var row = new Set();
+        for (var i = 0; i < c.length; i++) {
+          var j = idx[d - 1].get(canon(c.slice(0, i).concat(c.slice(i + 1))));
+          if (row.has(j)) row.delete(j); else row.add(j);
+        }
+        while (row.size) {
+          var p = Math.min.apply(null, Array.from(row));
+          var q = piv.get(p);
+          if (!q) { piv.set(p, row); r++; break; }
+          var nr = new Set(row);
+          q.forEach(function (x) { if (nr.has(x)) nr.delete(x); else nr.add(x); });
+          row = nr;
+        }
+      });
+      ranks[d] = r;
+    }
+    var f = byDim.map(function (l) { return l.length; });
+    var b = f.map(function (fd, d) { return fd - ranks[d] - (ranks[d + 1] || 0); });
+    return { f: f, b: b };
+  }
+
+  var cache = {};
+  function getModel(n) {
+    if (cache[n]) return cache[n];
+    var M = buildModel(n);
+    var domain = M.chains.filter(function (c) { return c.every(function (F) { return F.indexOf(-n) < 0; }); });
+    var isPole = function (F) { return F.length === 1 && F[0] === n; };
+    var inLink = function (F) { return F.indexOf(n) >= 0 && F.length > 1; };
+    var inOuter = function (F) { return F.indexOf(n) < 0; };
+    var pick = function (len, test) { return domain.filter(function (c) { return c.length === len && test(c); }); };
+    var tris = n === 4;
+    var notPole = function (F) { return !isPole(F); };
+    cache[n] = {
+      M: M, table: null,
+      sets: {
+        outerTris: tris ? pick(3, function (c) { return c.every(inOuter); }) : [],
+        outerEdges: pick(2, function (c) { return c.every(inOuter); }),
+        linkTris: tris ? pick(3, function (c) { return c.every(inLink); }) : [],
+        linkEdges: pick(2, function (c) { return c.every(inLink); }),
+        bTris: n <= 4 ? pick(3, function (c) { return isPole(c[0]); }) : [],
+        aTris: n === 3 ? pick(3, function (c) { return c.every(notPole); }) : [],
+        bEdges: pick(2, function (c) { return isPole(c[0]); }),
+        aEdges: pick(2, function (c) { return inOuter(c[0]) && inLink(c[1]); })
+      }
+    };
+    return cache[n];
+  }
+
+  /* ---------- copy, by dimension ---------- */
+  function copy(n) {
+    var k = n - 1, RP = "RP" + SUP[k], core = "RP" + SUP[k - 1], sph = "S" + SUP[k - 1], pole = "{" + n + "}";
+    var four = n === 5, two = n === 3;
+    var outer = two ? "outer square" : four ? "outer boundary" : "outer surface";
+    return {
+      h1: "The subdivided crosspolytope model of " + RP,
+      sub: RP + " cut into the closed star B of a pole vertex and the complement A of its open star. Drag to rotate.",
+      aria: "3D view of the fundamental domain of " + RP + ". Arrow keys rotate.",
+      tabs: { retract: "A ≃ " + core, round: "A ∩ B ≅ " + sph },
+      rows: [
+        { id: "ALL", name: RP, sw: "", type: RP },
+        { id: "A", name: "A", sw: "a", type: "≃ " + core },
+        { id: "B", name: "B", sw: "b", type: "≃ point" },
+        { id: "AB", name: "A ∩ B", sw: "ab", type: "≅ " + sph },
+        { id: "CORE", name: core + " ⊂ A", sw: "a", type: core }
+      ],
+      model: four ? [
+        "A vertex is a nonempty set F ⊂ {±1, …, ±5} with no pair {i, −i}. A simplex is a chain F₀ ⊂ ⋯ ⊂ F<sub>k</sub>. This triangulates S⁴, and F ↦ −F is the antipodal map, so the quotient is RP⁴.",
+        "The chains that avoid −5 map linearly, by dropping the fifth coordinate, onto the solid 16-cell |x₁| + ⋯ + |x₄| ≤ 1 in ℝ⁴. The pole {5} is at its centre, and antipodal points of its boundary are the same point of RP⁴.",
+        "To draw it, the 16-cell is pushed radially onto the unit ball of ℝ⁴ and projected from a point of the unit 3-sphere. On the boundary that is stereographic projection, so the outer wireframe is an embedded picture of S³. The result is then squeezed radially into a ball, so the point at infinity becomes the ball's outer sphere. Inner pieces such as the link overlap themselves, as they must in any 3D picture of a 4D ball.",
+        "Here ±i names the vertex ±e<sub>i</sub> of the crosspolytope in ℝ⁵, and a set F names the barycenter of the face those vertices span. Sets containing 5 lie inside the 16-cell, sets without ±5 lie on its boundary, and sets containing −5 are antipodes of points already drawn."
+      ] : two ? [
+        "A vertex is a nonempty set F ⊂ {±1, ±2, ±3} with no pair {i, −i}. A simplex is a chain F₀ ⊂ ⋯ ⊂ F<sub>k</sub>. This triangulates S² as a subdivided octahedron, and F ↦ −F is the antipodal map, so the quotient is RP².",
+        "The picture shows the chains that avoid −3. Dropping the third coordinate maps them linearly onto the square |x₁| + |x₂| ≤ 1. The pole {3} sits at the centre, and antipodal points of the square's boundary are the same point of RP².",
+        "Here ±i names the vertex ±e<sub>i</sub> of the octahedron in ℝ³, and a set F names the barycenter of the face those vertices span. So 3 is the axis the picture projects away. Sets containing 3 lie inside the square, sets without ±3 lie on its boundary, and sets containing −3 are antipodes of points already drawn."
+      ] : [
+        "A vertex is a nonempty set F ⊂ {±1, ±2, ±3, ±4} with no pair {i, −i}. A simplex is a chain F₀ ⊂ ⋯ ⊂ F<sub>k</sub>. This triangulates S³, and F ↦ −F is the antipodal map, so the quotient is RP³.",
+        "The picture shows the chains that avoid −4. Dropping the fourth coordinate maps them linearly onto the solid octahedron |x₁| + |x₂| + |x₃| ≤ 1. The pole {4} sits at the centre, and antipodal points of the outer surface are the same point of RP³.",
+        "Here ±i names the vertex ±e<sub>i</sub> of the crosspolytope in ℝ⁴, and a set F names the barycenter of the face those vertices span. So 4 is the axis the picture projects away. Sets containing 4 lie inside the octahedron, sets without ±4 lie on its outer surface, and sets containing −4 are antipodes of points already drawn."
+      ],
+      modes: {
+        overview: {
+          title: "The decomposition",
+          text: "B is the closed star of the pole " + pole + ", a cone on its link. A is everything outside the open star, so it contains the " + outer + ", which is " + core + " after gluing. They meet in the link of the pole." + (two ? " Here A is a Möbius band and B is a disk." : "") + " Use the chips to isolate a piece.",
+          hint: n === 4 ? "Hover or tap the outer surface to see which two boundary points are glued."
+                        : two ? "Move over the picture, or tap, to slide the two dots. They are antipodal points of the outer square, so they are one point of RP²."
+                        : "Move over the picture, or tap, to move the two dots. They are antipodal points of the outer boundary, so they are one point of RP⁴.",
+          rows: [], slider: null
+        },
+        retract: {
+          title: "A deformation retracts to " + core,
+          text: "Every vertex F of A that contains " + n + " slides to F ∖ {" + n + "}. This is a simplicial map A → " + core + ", and the straight-line homotopy to it fixes " + core + ". The two marked points of the link end at antipodal points of the " + outer + ", which are one point of " + core + ". So the link " + sph + " lands on " + core + " as its double cover." +
+            (four ? " In this projection the link starts folded over itself and unfolds as it moves out." : "") +
+            (two ? " Since RP¹ is a circle, A is a Möbius band, and the link is its boundary circle, which wraps twice around the core." : ""),
+          hint: "The marked pair starts on the link and ends at two glued boundary points.",
+          rows: ["A", "CORE"], slider: "Push A outward"
+        },
+        contract: {
+          title: "B is contractible",
+          text: "B is the cone on the link with apex the pole " + pole + ". Every simplex of B is a chain of sets containing " + n + ", and scaling toward the apex contracts it to a point.",
+          hint: "", rows: ["B"], slider: "Shrink B to the pole"
+        },
+        round: {
+          title: "A ∩ B is a " + (two ? "circle" : four ? "3-sphere" : "2-sphere"),
+          text: four
+            ? "The link of the pole consists of chains of sets that properly contain 5. Removing 5 identifies it with the barycentric subdivision of the 16-cell's boundary: 80 vertices, 464 edges, 768 triangles and 384 tetrahedra. Pushed out to the unit sphere, its stereographic projection is an embedded picture of S³: all of ℝ³ and one point at infinity."
+            : two ? "The link of the pole consists of chains of sets that properly contain 3. Removing 3 identifies it with the subdivided boundary of the square: 8 vertices and 8 edges. Pushing each vertex radially makes it round."
+            : "The link of the pole consists of chains of sets that properly contain 4. Removing 4 identifies it with the barycentric subdivision of an octahedron's boundary: 26 vertices, 72 edges and 48 triangles. Pushing each vertex radially makes it round.",
+          hint: "", rows: ["AB"], slider: four ? "Push the link to the unit sphere" : "Round the link"
+        }
+      }
+    };
+  }
+  var SHOW = {
+    overview: { outer: true, a: true, b: true, link: true },
+    retract: { outer: true, a: true, b: false, link: true },
+    contract: { outer: true, a: false, b: true, link: true },
+    round: { outer: false, a: false, b: false, link: true }
+  };
+
+  var state = { n: 4, mode: "overview", u: 0, cut: false, chip: { a: true, b: true, link: true } };
+  var text = copy(4);
+
+  /* ---------- table ---------- */
+  var tbody = document.getElementById("rows");
+  function renderTable() {
+    var n = state.n, model = getModel(n);
+    tbody.textContent = "";
+    text.rows.forEach(function (row) {
+      var tr = document.createElement("tr"); tr.id = "row-" + row.id;
+      var td0 = document.createElement("td");
+      if (row.sw) { var sw = document.createElement("span"); sw.className = "sw " + row.sw; td0.appendChild(sw); }
+      td0.appendChild(document.createTextNode(row.name)); tr.appendChild(td0);
+      var res = model.table && model.table[row.id];
+      [res ? res.f.join(", ") : "computing…", res ? res.b.join(", ") : "…", row.type].forEach(function (t) {
+        var td = document.createElement("td"); td.textContent = t; tr.appendChild(td);
+      });
+      tr.classList.toggle("on", text.modes[state.mode].rows.indexOf(row.id) >= 0);
+      tbody.appendChild(tr);
+    });
+    if (!model.table) {
+      setTimeout(function () {
+        if (!model.table) {
+          var test = pieceTest(n), t = {};
+          ["ALL", "A", "B", "AB", "CORE"].forEach(function (id) {
+            t[id] = betti(model.M.quotient.filter(function (c) { return test(c)[id]; }), model.M.canon);
+          });
+          model.table = t;
+        }
+        if (state.n === n) renderTable();
+      }, 30);
+    }
+  }
+
+  /* ---------- geometry ---------- */
+  var posCache = {};
+  function pos(F) {
+    var n = state.n, key = n + ":" + F.join(","), v = posCache[key];
+    if (v) return v;
+    v = []; for (var i = 0; i < n - 1; i++) v.push(0);
+    F.forEach(function (x) { var a = Math.abs(x); if (a < n) v[a - 1] += x > 0 ? 1 : -1; });
+    for (i = 0; i < n - 1; i++) v[i] /= F.length;
+    posCache[key] = v; return v;
+  }
+  function lerp(p, q, t) { var r = []; for (var i = 0; i < p.length; i++) r.push(p[i] + (q[i] - p[i]) * t); return r; }
+  function scaled(p, s) { return p.map(function (x) { return x * s; }); }
+  function P(F, kind) {
+    var n = state.n, b = pos(F), u = state.u;
+    if (state.mode === "retract" && (kind === "link" || kind === "a") && F.indexOf(n) >= 0 && F.length > 1) {
+      return lerp(b, pos(F.filter(function (x) { return x !== n; })), u);
+    }
+    if (state.mode === "contract" && (kind === "link" || kind === "b")) return scaled(b, 1 - u);
+    if (state.mode === "round" && kind === "link") {
+      var l1 = 0, l2 = 0; b.forEach(function (x) { l1 += Math.abs(x); l2 += x * x; }); l2 = Math.sqrt(l2);
+      return lerp(b, scaled(b, n === 5 ? 1 / l1 : 0.5 / l2), u);
+    }
+    return b;
+  }
+  /* 4D to 3D: push radially to the round ball, project from D on the unit 3-sphere, squeeze into a ball. */
+  var D = (function () { var v = [25, 13, 7, 3], l = Math.hypot(v[0], v[1], v[2], v[3]); return v.map(function (x) { return x / l; }); })();
+  var BASIS = (function () {
+    var out = [], prev = [D];
+    [[0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]].forEach(function (e) {
+      var v = e.slice();
+      prev.forEach(function (p) { var d = v[0] * p[0] + v[1] * p[1] + v[2] * p[2] + v[3] * p[3]; for (var i = 0; i < 4; i++) v[i] -= d * p[i]; });
+      var l = Math.hypot(v[0], v[1], v[2], v[3]); v = v.map(function (x) { return x / l; });
+      prev.push(v); out.push(v);
+    });
+    return out;
+  })();
+  var SQUEEZE = 1.6;
+  function display(x, out, o) {
+    if (x.length === 3) { out[o] = x[0]; out[o + 1] = x[1]; out[o + 2] = x[2]; return; }
+    if (x.length === 2) { out[o] = x[0]; out[o + 1] = x[1]; out[o + 2] = 0; return; }
+    var l1 = Math.abs(x[0]) + Math.abs(x[1]) + Math.abs(x[2]) + Math.abs(x[3]);
+    var l2 = Math.hypot(x[0], x[1], x[2], x[3]);
+    if (l2 < 1e-9) { out[o] = out[o + 1] = out[o + 2] = 0; return; }
+    var s = l1 / l2, w = 0, y = [0, 0, 0], i, j;
+    for (i = 0; i < 4; i++) { w += x[i] * s * D[i]; for (j = 0; j < 3; j++) y[j] += x[i] * s * BASIS[j][i]; }
+    var den = Math.max(1 - w, 1e-6);
+    y[0] /= den; y[1] /= den; y[2] /= den;
+    var c = 1 / (1 + Math.hypot(y[0], y[1], y[2]) / SQUEEZE);
+    out[o] = y[0] * c; out[o + 1] = y[1] * c; out[o + 2] = y[2] * c;
+  }
+
+  /* ---------- three.js scene ---------- */
+  var api = { update: function () {}, rebuild: function () {} };
+  var canvas = document.getElementById("view");
+  var hintEl = document.getElementById("hint");
+  var hasGL = !!window.THREE;
+
+  function start() {
+    var THREE = window.THREE;
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.localClippingEnabled = true;
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    var sun = new THREE.DirectionalLight(0xffffff, 0.5); sun.position.set(1.5, 2, 3); scene.add(sun);
+    var group = new THREE.Group(); scene.add(group);
+    group.quaternion.setFromEuler(new THREE.Euler(0.45, -0.6, 0));
+    var clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+
+    var hoverPlaced = false;
+    var objects = [], outerMesh = null, tmp = new Float32Array(3 * 64);
+    function add(chains, kind, type, colorVar, opacity, order, seg) {
+      if (!chains.length) return null;
+      var count = type === "tri" ? chains.length * 3 : chains.length * seg * 2;
+      var arr = new Float32Array(count * 3);
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+      var mat = type === "tri"
+        ? new THREE.MeshPhongMaterial({ flatShading: true, shininess: 0, side: THREE.DoubleSide, transparent: true, opacity: opacity, depthWrite: false })
+        : new THREE.LineBasicMaterial({ transparent: opacity < 1, opacity: opacity, depthWrite: opacity >= 1 });
+      var obj = type === "tri" ? new THREE.Mesh(geo, mat) : new THREE.LineSegments(geo, mat);
+      obj.renderOrder = order; group.add(obj);
+      var o = { chains: chains, kind: kind, type: type, seg: seg, arr: arr, geo: geo, mat: mat, obj: obj, colorVar: colorVar };
+      objects.push(o); return o;
+    }
+    function rebuild() {
+      objects.forEach(function (o) { group.remove(o.obj); o.geo.dispose(); o.mat.dispose(); });
+      objects = []; hoverPlaced = false;
+      var s = getModel(state.n).sets, four = state.n === 5, seg = four ? 20 : 1;
+      outerMesh = add(s.outerTris, "outer", "tri", "--a", 0.10, 5);
+      add(s.outerEdges, "outer", "line", "--a", four ? 0.5 : 0.85, 6, seg);
+      add(s.aTris, "a", "tri", "--a", 0.16, 1);
+      add(s.aEdges, "a", "line", "--a", four ? 0.13 : 0.4, 2, seg);
+      add(s.bTris, "b", "tri", "--b", state.n === 3 ? 0.3 : 0.16, 1);
+      add(s.bEdges, "b", "line", "--b", four ? 0.75 : 0.9, 2, 1);
+      add(s.linkTris, "link", "tri", "--ab", 0.5, 3);
+      add(s.linkEdges, "link", "line", "--ab", 1, 4, seg);
+      group.quaternion.setFromEuler(state.n === 3 ? new THREE.Euler(-0.35, 0, 0) : new THREE.Euler(0.45, -0.6, 0));
+      resize(); applyTheme(); updateGeometry();
+    }
+
+    function dot(radius, colorVar) {
+      var m = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), new THREE.MeshBasicMaterial());
+      m.userData.colorVar = colorVar; m.renderOrder = 8; group.add(m); return m;
+    }
+    var poleDot = dot(0.028, "--b");
+    var tracers = [dot(0.036, "--fg"), dot(0.036, "--fg")];
+    var hover = [dot(0.036, "--fg"), dot(0.036, "--fg")];
+    hover[0].visible = hover[1].visible = false;
+
+    function cssColor(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888"; }
+    function applyTheme() {
+      objects.forEach(function (o) { o.mat.color.set(cssColor(o.colorVar)); });
+      [poleDot, tracers[0], tracers[1], hover[0], hover[1]].forEach(function (m) { m.material.color.set(cssColor(m.userData.colorVar)); });
+      requestRender();
+    }
+    function place(m, x) { display(x, tmp, 0); m.position.set(tmp[0], tmp[1], tmp[2]); }
+
+    function updateGeometry() {
+      var show = SHOW[state.mode], n = state.n, overview = state.mode === "overview";
+      objects.forEach(function (o) {
+        var vis = show[o.kind];
+        if (overview) vis = o.kind === "outer" ? state.chip.a : state.chip[o.kind];
+        o.obj.visible = vis;
+        o.mat.clippingPlanes = state.cut && n === 4 ? [clip] : [];
+        if (!vis) return;
+        var k = 0, i, j, c;
+        if (o.type === "tri") {
+          for (i = 0; i < o.chains.length; i++) for (j = 0; j < 3; j++) { display(P(o.chains[i][j], o.kind), o.arr, k); k += 3; }
+        } else {
+          var S = o.seg;
+          for (i = 0; i < o.chains.length; i++) {
+            c = o.chains[i];
+            var p0 = P(c[0], o.kind), p1 = P(c[1], o.kind);
+            for (j = 0; j <= S; j++) display(S === 1 ? (j ? p1 : p0) : lerp(p0, p1, j / S), tmp, 3 * j);
+            for (j = 0; j < S; j++) {
+              o.arr[k++] = tmp[3 * j]; o.arr[k++] = tmp[3 * j + 1]; o.arr[k++] = tmp[3 * j + 2];
+              o.arr[k++] = tmp[3 * j + 3]; o.arr[k++] = tmp[3 * j + 4]; o.arr[k++] = tmp[3 * j + 5];
+            }
+          }
+        }
+        o.geo.attributes.position.needsUpdate = true;
+        o.geo.computeBoundingSphere();
+      });
+      poleDot.visible = state.mode === "contract" || (overview && state.chip.b);
+      var top = [], bot = [];
+      for (var i = 1; i < n; i++) { top.push(i); bot.push(-i); }
+      tracers[0].visible = tracers[1].visible = state.mode === "retract";
+      place(tracers[0], P(top.concat([n]), "link")); place(tracers[1], P(bot.concat([n]), "link"));
+      if (n !== 4) {
+        hover[0].visible = hover[1].visible = overview && state.chip.a;
+        if (!hoverPlaced) { place(hover[0], pos([1, 2])); place(hover[1], pos([-1, -2])); hoverPlaced = true; }
+      } else if (!(overview && state.chip.a) && state.mode !== "retract") {
+        hover[0].visible = hover[1].visible = false;
+      }
+      requestRender();
+    }
+
+    var pending = false;
+    function requestRender() {
+      if (pending) return; pending = true;
+      requestAnimationFrame(function () { pending = false; renderer.render(scene, camera); });
+    }
+    function resize() {
+      var w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      var base = state.n === 5 ? 6.2 : 4.3;
+      camera.aspect = w / h;
+      camera.position.set(0, 0, w / h < 1 ? base / (w / h) : base);
+      camera.updateProjectionMatrix();
+      requestRender();
+    }
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas); else window.addEventListener("resize", resize);
+
+    /* rotation */
+    var drag = null, moved = false;
+    function rotateBy(dx, dy) {
+      group.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * 0.008, dx * 0.008, 0)));
+      requestRender();
+    }
+    canvas.addEventListener("pointerdown", function (e) {
+      drag = { x: e.clientX, y: e.clientY }; moved = false;
+      canvas.setPointerCapture(e.pointerId); canvas.classList.add("dragging");
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (drag) {
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        drag.x = e.clientX; drag.y = e.clientY;
+        rotateBy(dx, dy);
+      } else { probe(e); }
+    });
+    function endDrag(e) { if (drag && !moved) probe(e); drag = null; canvas.classList.remove("dragging"); }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("pointerleave", function (e) {
+      if (!drag && e.pointerType === "mouse" && state.n === 4) { hover[0].visible = hover[1].visible = false; setHint(); requestRender(); }
+    });
+    canvas.addEventListener("keydown", function (e) {
+      var d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+      if (d) { e.preventDefault(); rotateBy(d[0], d[1]); }
+    });
+
+    /* antipodal probe on the outer surface (3D model only) */
+    var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    var flat = new THREE.Plane(), hit = new THREE.Vector3();
+    function probeSquare(e) {
+      if (state.mode !== "overview" || !state.chip.a) return;
+      var r = canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      flat.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1).applyQuaternion(group.quaternion), group.position);
+      if (!ray.ray.intersectPlane(flat, hit)) return;
+      var q = group.worldToLocal(hit.clone()), l1 = Math.abs(q.x) + Math.abs(q.y);
+      if (l1 < 1e-3) return;
+      hover[0].position.set(q.x / l1, q.y / l1, 0); hover[1].position.set(-q.x / l1, -q.y / l1, 0);
+      hover[0].visible = hover[1].visible = true;
+      requestRender();
+    }
+    /* RP⁴: every point of the picture is one point of the outer 3-sphere. Take the point under the
+       pointer nearest the centre; its antipode is the inversion -y/|y|² before the radial squeeze. */
+    function probeSphere(e) {
+      if (state.mode !== "overview" || !state.chip.a) return;
+      var r = canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      var inv = group.quaternion.clone().invert();
+      var o = ray.ray.origin.clone().applyQuaternion(inv), d = ray.ray.direction.clone().applyQuaternion(inv);
+      var p = o.addScaledVector(d, -o.dot(d)), rs = p.length();
+      if (rs < 1e-4 || rs > SQUEEZE * 0.97) return;
+      var rho = rs / (1 - rs / SQUEEZE), ra = 1 / rho, ras = ra / (1 + ra / SQUEEZE);
+      hover[0].position.copy(p); hover[1].position.copy(p).multiplyScalar(-ras / rs);
+      hover[0].visible = hover[1].visible = true;
+      requestRender();
+    }
+    function probe(e) {
+      if (state.n === 3) { probeSquare(e); return; }
+      if (state.n === 5) { probeSphere(e); return; }
+      if (state.n !== 4 || !outerMesh || !outerMesh.obj.visible) return;
+      var r = canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      var hits = ray.intersectObject(outerMesh.obj).filter(function (h) { return !state.cut || h.point.z <= 1e-6; });
+      if (hits.length) {
+        var q = group.worldToLocal(hits[0].point.clone());
+        hover[0].position.copy(q); hover[1].position.copy(q).multiplyScalar(-1);
+        hover[0].visible = hover[1].visible = true;
+        hintEl.textContent = "These two boundary points are the same point of RP³.";
+      } else { hover[0].visible = hover[1].visible = false; setHint(); }
+      requestRender();
+    }
+
+    if (window.matchMedia) {
+      var mq = window.matchMedia("(prefers-color-scheme: dark)");
+      if (mq.addEventListener) mq.addEventListener("change", applyTheme); else if (mq.addListener) mq.addListener(applyTheme);
+    }
+    new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    api.update = updateGeometry; api.rebuild = rebuild;
+  }
+
+  /* ---------- controls ---------- */
+  var uEl = document.getElementById("u"), playEl = document.getElementById("play");
+  var sliderBox = document.getElementById("sliderbox"), chipsBox = document.getElementById("chips");
+  var anim = null;
+  var cutEl = document.getElementById("cut");
+
+  function setHint() {
+    hintEl.textContent = hasGL ? text.modes[state.mode].hint : "The 3D library did not load, so the picture is unavailable. The table is still computed.";
+  }
+  function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = null; playEl.textContent = "Play"; }
+  function setMode(mode) {
+    stopAnim();
+    state.mode = mode; state.u = 0; uEl.value = 0;
+    var m = text.modes[mode];
+    document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.mode === mode)); });
+    document.getElementById("mode-title").textContent = m.title;
+    document.getElementById("mode-text").textContent = m.text;
+    sliderBox.hidden = !m.slider; chipsBox.hidden = !!m.slider;
+    if (m.slider) document.getElementById("ulabel").textContent = m.slider;
+    text.rows.forEach(function (r) {
+      var tr = document.getElementById("row-" + r.id);
+      if (tr) tr.classList.toggle("on", m.rows.indexOf(r.id) >= 0);
+    });
+    setHint();
+    api.update();
+  }
+  function setDim(n) {
+    stopAnim();
+    state.n = n; text = copy(n);
+    document.querySelectorAll(".dims button").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.n) === n)); });
+    document.getElementById("h1").textContent = text.h1;
+    document.getElementById("sub").textContent = text.sub;
+    document.getElementById("tab-retract").textContent = text.tabs.retract;
+    document.getElementById("tab-round").textContent = text.tabs.round;
+    canvas.setAttribute("aria-label", text.aria);
+    cutEl.hidden = n !== 4;
+    document.getElementById("model").innerHTML = text.model.map(function (p) { return '<p class="model">' + p + "</p>"; }).join("");
+    state.u = 0; uEl.value = 0;
+    renderTable();
+    api.rebuild();
+    setMode(state.mode);
+  }
+
+  document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { setMode(b.dataset.mode); }); });
+  document.querySelectorAll(".dims button").forEach(function (b) { b.addEventListener("click", function () { setDim(Number(b.dataset.n)); }); });
+  uEl.addEventListener("input", function () { stopAnim(); state.u = parseFloat(uEl.value); api.update(); });
+  playEl.addEventListener("click", function () {
+    if (anim) { stopAnim(); return; }
+    var from = state.u >= 0.999 ? 0 : state.u, t0 = null, dur = 2600 * (1 - from);
+    playEl.textContent = "Pause";
+    (function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur);
+      state.u = from + (1 - from) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+      uEl.value = state.u; api.update();
+      if (k < 1) anim = requestAnimationFrame(step); else stopAnim();
+    })(performance.now());
+  });
+  document.querySelectorAll(".chip").forEach(function (c) {
+    c.addEventListener("click", function () {
+      var k = c.dataset.kind; state.chip[k] = !state.chip[k];
+      c.setAttribute("aria-pressed", String(state.chip[k])); api.update();
+    });
+  });
+  cutEl.addEventListener("click", function () {
+    state.cut = !state.cut; cutEl.setAttribute("aria-pressed", String(state.cut)); api.update();
+  });
+
+  if (hasGL) start();
+  setDim(4);
+})();
+</script>
+</body>
+</html>
