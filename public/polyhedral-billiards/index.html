@@ -26,6 +26,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;heigh
   background:var(--hot);margin-top:-4px;border:none}
 input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--hot);border:none}
 input[type=number],input[type=text]{width:100%;cursor:text}
+input.num[type=number]{width:78px;flex:none;text-align:right;color:var(--hot)}
+#hits{max-height:150px;overflow-y:auto;margin:0 0 8px;font-family:var(--mono);font-size:10px;color:var(--ink2)}
+#hits table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#hits th{font-weight:400;color:var(--ink3);text-align:right;padding:1px 0 3px}
+#hits td{text-align:right;padding:1px 0}
+#hits tr.last td{color:var(--hot)}
+#hits .edge{color:var(--warn)}
+#pos span{color:var(--hot)}
 
 #title{position:fixed;top:14px;left:18px;pointer-events:none;z-index:5}
 #title h1{margin:0;font-size:17px;font-weight:400;letter-spacing:.01em}
@@ -110,6 +118,7 @@ details.sec>summary::-webkit-details-marker{display:none}
 <div id="readout">
   <div id="word"></div>
   <div id="stats"></div>
+  <div id="pos"></div>
   <div id="histwrap" style="display:none">
     <div id="hist"></div>
     <div style="color:#5f6b7d;font-size:9px;letter-spacing:.06em;margin-top:3px">face-hit share &nbsp;·&nbsp; <span style="color:#e2725b">ticks</span> = share of surface area</div>
@@ -160,17 +169,22 @@ details.sec>summary::-webkit-details-marker{display:none}
   <div class="hint">One steel-pan note per face, pitch rising with the face's height. Loudness follows the normal component of the impact, so grazing hits whisper.</div>
 </section>
 <details class="sec"><summary>Launch</summary>
-  <div class="row"><label>azimuth</label><input type="range" id="az" min="0" max="360" step="0.1" value="35"><span class="val" id="azv"></span></div>
-  <div class="row"><label>elevation</label><input type="range" id="el" min="-89.9" max="89.9" step="0.1" value="22"><span class="val" id="elv"></span></div>
+  <div class="row"><label>azimuth</label><input type="range" id="az" min="0" max="360" step="0.1" value="35"><input type="number" class="num" id="azn" step="any" aria-label="azimuth in degrees"></div>
+  <div class="row"><label>elevation</label><input type="range" id="el" min="-89.9" max="89.9" step="0.1" value="22"><input type="number" class="num" id="eln" min="-90" max="90" step="any" aria-label="elevation in degrees"></div>
   <div class="btns">
     <button id="center">from centre</button>
     <button id="rand">random</button>
     <button id="restart">re-launch</button>
   </div>
+  <div class="row"><button id="stopOn" aria-pressed="false" style="flex:1">pause after</button>
+    <input type="number" class="num" id="stopN" value="3" min="1" step="1" style="width:56px" aria-label="number of deflections"><label style="width:auto">deflections</label></div>
+  <div class="hint" style="margin-bottom:8px">Angles are in degrees: type a value and press Enter, or drag. Azimuth turns from +x toward +z; elevation is measured up from the horizontal xz-plane toward +y. With <i>pause after</i> on, every launch stops exactly on that wall.</div>
   <div class="hint" style="margin-bottom:8px">Click any face to move the launch point there. Drag to orbit the camera, scroll to zoom.</div>
   <div class="row"><label>point</label><input type="text" id="pin" spellcheck="false"></div>
   <div class="row"><label>dir</label><input type="text" id="din" spellcheck="false"></div>
   <div class="btns"><button id="apply">set exactly</button></div>
+  <div id="hits"></div>
+  <div class="hint" id="unitnote"></div>
 </details>
 <details class="sec"><summary>Motion & view</summary>
   <div class="row"><label>speed</label><input type="range" id="spd" min="0.05" max="6" step="0.01" value="1.1"><span class="val" id="spdv"></span></div>
@@ -364,14 +378,21 @@ function makeLabels(){
 const ball={p:new V3(),d:new V3(1,0,0)};
 let baseP=new V3(), baseD=new V3(1,0,0);     /* un-perturbed launch */
 let trail=[], trailMax=90, stats=null, paused=false, speed=1.1, selOrbit=-1;
+let stopOn=false, stopN=3, autoPaused=false;  /* pause after stopN deflections, counted from launch */
+const HITCAP=50;                              /* impacts kept for the table */
+function setPaused(on,auto){
+  paused=on; autoPaused=on&&!!auto;
+  const b=$('pause'); b.classList.toggle('on',on); b.textContent=on?'resume':'pause';
+}
 
 function nearestWall(p,d){
   let bt=Infinity, bi=-1;
   for(let i=0;i<NF;i++){
     const den=N[i].dot(d);
     if(den>1e-12){
-      const t=(C[i]-N[i].dot(p))/den;
-      if(t>1e-11&&t<bt){bt=t;bi=i;}
+      /* den>0 means heading out through wall i, so t=0 is a genuine hit (the second wall at an edge), never the wall just left */
+      const t=Math.max(0,(C[i]-N[i].dot(p))/den);
+      if(t<bt){bt=t;bi=i;}
     }
   }
   return [bt,bi];
@@ -385,7 +406,7 @@ function repair(p){
 function inside(p,slack){ for(let i=0;i<NF;i++) if(N[i].dot(p)>C[i]-(slack||0)) return false; return true; }
 
 function resetStats(){
-  stats={bounces:0,path:0,hits:new Float64Array(NF),word:[],segs:0,segLen:0,since:0,graze:0};
+  stats={bounces:0,path:0,hits:new Float64Array(NF),word:[],log:[],segs:0,segLen:0,since:0,graze:0};
   trail=[{p:ball.p.clone()}];
   if(typeof pathReset==='function'){ pathReset(); if(selOrbit<0) pathPush(ball.p); }
 }
@@ -394,12 +415,13 @@ function relaunch(){
   repair(ball.p);
   const[t,i]=nearestWall(ball.p,ball.d);
   if(i<0){ ball.p.set(0,0,0); }
-  resetStats(); updateReadout();
+  resetStats(); if(autoPaused) setPaused(false); updateReadout();
 }
 
-function bounce(fi){
+function bounce(fi,edge){
   stats.bounces++; stats.hits[fi]++; stats.segs++; stats.segLen+=stats.since; stats.since=0;
   stats.word.push(fi); if(stats.word.length>72) stats.word.shift();
+  stats.log.push({n:stats.bounces,f:fi,p:ball.p.clone(),edge}); if(stats.log.length>HITCAP) stats.log.shift();
   trail.push({p:ball.p.clone(),face:fi});
   while(trail.length>trailMax+2) trail.shift();
   if(selOrbit<0 && typeof pathPush==='function') pathPush(ball.p);
@@ -416,13 +438,15 @@ function advance(dist){
       let second=Infinity;
       for(let j=0;j<NF;j++){ if(j===i) continue;
         const den=N[j].dot(ball.d); if(den>1e-12){ const s=(C[j]-N[j].dot(ball.p))/den; if(s>0&&s<second) second=s; } }
+      const edge=second<1e-6*INR || (stats.bounces>0&&stats.since<1e-6*INR);
       if(second<1e-6*INR) stats.graze++;
       const nd=N[i].dot(ball.d);
       ball.d.addScaledVector(N[i],-2*nd);
       repair(ball.p);
-      bounce(i);
+      bounce(i,edge);
       audioStrike(i,Math.abs(nd),ball.p);
       flash[i]=Math.min(1,flash[i]+.35+.65*Math.abs(nd));
+      if(stopOn&&stats.bounces===stopN){ setPaused(true,true); return; }
     }
   }
 }
@@ -444,18 +468,28 @@ function applyPerturb(){
   if(!inside(baseP,1e-4)) baseP=rawP.clone();
   relaunch();
 }
+const ang={az:35,el:22};          /* exact launch angles in degrees; slider and box only display them */
+let pinShown='', dinShown='';     /* rounded text last written to the point / dir boxes */
+function showAngles(){
+  $('az').value=ang.az; $('el').value=ang.el;
+  $('azn').value=+ang.az.toFixed(6); $('eln').value=+ang.el.toFixed(6);
+}
 function setLaunch(p,d,keepOrbit){
   rawP=p.clone(); rawD=d.clone().normalize();
   if(!keepOrbit){ selOrbit=-1; orbitLine.visible=false; orbitDots.visible=false; syncOrbitList();
     if(typeof tubeClear==='function'){ tubeClear(); TB=null; const tb=$('tubeBtn'); if(tb) tb.disabled=true; } }
   const az=Math.atan2(rawD.z,rawD.x)*180/Math.PI, el=Math.asin(clamp(rawD.y,-1,1))*180/Math.PI;
-  $('az').value=((az%360)+360)%360; $('el').value=el;
-  $('pin').value=[p.x,p.y,p.z].map(x=>x.toFixed(4)).join(', ');
-  $('din').value=[rawD.x,rawD.y,rawD.z].map(x=>x.toFixed(4)).join(', ');
+  if(dirFromAngles().distanceTo(rawD)>1e-12){   /* otherwise keep the angles as entered */
+    if(Math.hypot(rawD.x,rawD.z)>1e-9) ang.az=((az%360)+360)%360;
+    ang.el=el;
+  }
+  showAngles();
+  $('pin').value=pinShown=[p.x,p.y,p.z].map(x=>x.toFixed(4)).join(', ');
+  $('din').value=dinShown=[rawD.x,rawD.y,rawD.z].map(x=>x.toFixed(4)).join(', ');
   applyPerturb(); labelsFor();
 }
 function dirFromAngles(){
-  const a=+$('az').value*Math.PI/180, e=+$('el').value*Math.PI/180;
+  const a=ang.az*Math.PI/180, e=ang.el*Math.PI/180;
   return new V3(Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a));
 }
 
@@ -622,7 +656,7 @@ function loadSolid(key){
   camTgt.set(0,0,0);
   $('solid').value=key;
   $('subtitle').textContent=S.label.toLowerCase()+(S.rational?'  ·  rational table':'  ·  irrational table');
-  $('solidnote').textContent=S.note;
+  $('solidnote').textContent=S.note; unitNote();
   buildOrbitList();
   $('tilt').value=0; $('slide').value=0;
   const pres=S.orbits.map((o,k)=>k).filter(k=>S.orbits[k].nfaces===NF);
@@ -644,6 +678,21 @@ function randomLaunch(){
 }
 
 /* ------------------------------------------------------------ readout */
+const fmtP=p=>[p.x,p.y,p.z].map(x=>{ const t=x.toFixed(5); return +t===0?'0.00000':t; });
+let hitsShown=null;
+function updateHits(){            /* newest first; rebuilt only on a new impact, so it can be selected and copied */
+  const L=stats.log, top=L.length?L[L.length-1]:stats;
+  if(hitsShown===top) return; hitsShown=top;
+  $('hits').innerHTML='<table><tr><th>hit</th><th>face</th><th>x</th><th>y</th><th>z</th></tr>'+
+    L.slice().reverse().map((h,i)=>'<tr'+(i?'':' class="last"')+'><td>'+h.n+'</td><td>'+SYM[h.f]+(h.edge?'<span class="edge" title="hit an edge or corner">*</span>':'')+
+      '</td>'+fmtP(h.p).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>';
+}
+function unitNote(){
+  const L=[]; for(const f of S.faces) for(let k=0;k<f.length;k++) L.push(new V3(...S.V[f[k]]).distanceTo(new V3(...S.V[f[(k+1)%f.length]])));
+  const a=Math.min(...L), b=Math.max(...L);
+  $('unitnote').innerHTML='Origin at the centre of the solid, y up. '+(b-a<1e-6?'Every edge of this table has length '+a.toFixed(5):'Edges of this table have lengths from '+a.toFixed(5)+' to '+b.toFixed(5))+
+    '; scale by your own edge length to compare with a real one. Turn on <i>face labels</i> under Motion &amp; view to see which face is which. <span style="color:var(--warn)">*</span> marks a hit on an edge or corner, where each wall counts as one deflection.';
+}
 let histCells=[];
 function buildHist(){
   const h=$('hist'); h.innerHTML=''; histCells=[];
@@ -665,6 +714,9 @@ function updateReadout(){
     if(pathCount>=PCAP) s+=' &nbsp; <span style="color:var(--warn)">path buffer full</span>';
   }
   $('stats').innerHTML=s;
+  $('pos').innerHTML='position <span>('+fmtP(ball.p).join(', ')+')</span>'+
+    (autoPaused?' &nbsp; paused at deflection '+stats.bounces+', face '+SYM[stats.word[stats.word.length-1]]:'');
+  updateHits();
   $('histwrap').style.display=free?'block':'none';
   if(free){
     if(histCells.length!==NF) buildHist();
@@ -758,7 +810,6 @@ function init(){
   DATA.forEach(d=>{
     const o=document.createElement('option'); o.value=d.key; o.textContent=d.label; $('solid').appendChild(o);
   });
-  bindVal('az',x=>x.toFixed(1)+'°'); bindVal('el',x=>x.toFixed(1)+'°');
   bindVal('tilt',x=>x.toFixed(3)+'°'); bindVal('slide',x=>x.toFixed(3));
   bindVal('vol',x=>x.toFixed(2)); bindVal('rev',x=>x.toFixed(2));
   bindVal('base',x=>(x>0?'+':'')+x); bindVal('spd',x=>x.toFixed(2));
@@ -766,7 +817,18 @@ function init(){
 
   $('solid').onchange=e=>loadSolid(e.target.value);
   const reAngle=()=>{ $('tilt').value=0; setLaunch(rawP,dirFromAngles(),false); };
-  $('az').addEventListener('input',reAngle); $('el').addEventListener('input',reAngle);
+  for(const k of ['az','el']){
+    $(k).addEventListener('input',()=>{ ang[k]=+$(k).value; reAngle(); });
+    const box=$(k+'n');
+    const commit=()=>{ const x=parseFloat(box.value);
+      if(!isFinite(x)){ showAngles(); return; }
+      ang[k]=k==='el'?clamp(x,-90,90):(x>=0&&x<=360?x:((x%360)+360)%360); reAngle(); };
+    box.addEventListener('change',()=>{ if(box.value!==String(+ang[k].toFixed(6))) commit(); });   /* Enter already launched: do not relaunch on blur */
+    box.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); commit(); } });
+  }
+  const setStop=on=>{ stopOn=on; $('stopOn').classList.toggle('on',on); $('stopOn').setAttribute('aria-pressed',on); if(on) relaunch(); };
+  $('stopOn').onclick=()=>setStop(!stopOn);
+  $('stopN').addEventListener('change',()=>{ stopN=Math.max(1,Math.round(+$('stopN').value)||1); $('stopN').value=stopN; setStop(true); });
   $('tilt').addEventListener('input',applyPerturb);
   $('slide').addEventListener('input',applyPerturb);
   $('center').onclick=()=>{ $('tilt').value=0;$('slide').value=0; setLaunch(new V3(0,0,0),dirFromAngles(),false); };
@@ -775,13 +837,15 @@ function init(){
   $('apply').onclick=()=>{
     const pv=$('pin').value.split(/[,\s]+/).map(Number), dv=$('din').value.split(/[,\s]+/).map(Number);
     if(pv.length<3||dv.length<3||pv.some(isNaN)||dv.some(isNaN)) return;
-    const p=new V3(pv[0],pv[1],pv[2]), d=new V3(dv[0],dv[1],dv[2]);
+    /* an untouched box is only a rounded display, so use the exact value behind it */
+    const p=$('pin').value===pinShown?rawP.clone():new V3(pv[0],pv[1],pv[2]);
+    const d=$('din').value===dinShown?rawD.clone():new V3(dv[0],dv[1],dv[2]);
     if(d.length()<1e-9) return;
     if(!inside(p,0)){ $('pin').style.borderColor='#e2725b'; setTimeout(()=>$('pin').style.borderColor='',900); return; }
     $('tilt').value=0; $('slide').value=0; setLaunch(p,d,false);
   };
   $('genlat').onclick=latticeOrbit;
-  $('pause').onclick=e=>{ paused=!paused; e.target.classList.toggle('on',paused); e.target.textContent=paused?'resume':'pause'; };
+  $('pause').onclick=()=>setPaused(!paused);
   $('spin').onclick=e=>{ spin=!spin; e.target.classList.toggle('on',spin); };
   $('lab').onclick=e=>{ e.target.classList.toggle('on'); labelsFor(); };
   $('proj').onclick=e=>{ const on=!e.target.classList.contains('on');
