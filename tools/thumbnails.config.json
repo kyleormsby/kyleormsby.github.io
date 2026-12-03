@@ -262,5 +262,13 @@
     },
     "scale": 1,
     "wait": 1500
+  },
+  "alexander-horned-hands": {
+    "viewport": {
+      "width": 1200,
+      "height": 900
+    },
+    "scale": 1,
+    "wait": 4000
   }
 }
