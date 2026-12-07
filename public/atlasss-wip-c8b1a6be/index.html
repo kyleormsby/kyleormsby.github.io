@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectral sequence charts: work in progress</title>
+<style>
+:root{--paper:#f4efe5;--ink:#17140f;--muted:#6b6357;--accent:#a2462a;--rule:#d9d0bf}
+@media (prefers-color-scheme:dark){:root{--paper:#191714;--ink:#ece6da;--muted:#a59d90;--accent:#e08a6a;--rule:#3a352d}}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 Georgia,"Iowan Old Style",serif}
+main{max-width:46rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font-size:1.6rem;margin:0 0 .3rem}h2{font-size:1.1rem;margin:2rem 0 .5rem;border-bottom:1px solid var(--rule);padding-bottom:.2rem}
+p.lede{color:var(--muted);margin:.2rem 0 1rem}
+ul{padding-left:1.1rem}li{margin:.45rem 0}a{color:var(--accent)}
+.note{font-size:.92rem;color:var(--muted)}
+</style>
+</head>
+<body><main>
+<h1>Spectral sequence charts</h1>
+<p class="lede">Work in progress by Kyle Ormsby, shared for the AtlasSS meeting, December 2026. Each chart is a self-contained interactive page. Please don't circulate it further yet.</p>
+
+<h2>Adams–Novikov spectral sequence, page by page</h2>
+<p class="note">Turn the pages E₂, E₃, …, E∞ with the arrows or the ← → keys. Hover over a dot to see where each differential comes from: a seed in the ledger, or derived by the Leibniz rule and naturality.</p>
+<ul>
+<li><a href="anss-p3-differentials.html">p = 3</a></li>
+<li><a href="anss-p5-differentials.html">p = 5</a>, compared with Ravenel's Table A3.5. The stems where they differ are shaded.</li>
+<li><a href="anss-p7-differentials.html">p = 7</a>, decided through stem 2198 (t ≤ 2400). This uses seeds from Massey products, which still need an expert's check.</li>
+<li><a href="anss-p11-differentials.html">p = 11</a></li>
+<li><a href="anss-p13-differentials.html">p = 13</a> (t ≤ 7000)</li>
+</ul>
+<p class="note">At s ≤ 2 the E₂-terms agree with Miller–Ravenel–Wilson. Above that they are the engine's output, and no independent certificate has checked them yet.</p>
+
+<h2>Adams spectral sequence at p = 2</h2>
+<ul>
+<li><a href="adams-S-differentials.html">The sphere</a>, stems 0–48. E∞ agrees with Bruner–Rognes Figure 11.13 through stem 47.</li>
+<li><a href="adams-tmf-differentials.html">tmf</a>, stems 0–72. All 168 differentials are derived from Bruner–Rognes's values on generators. E∞ agrees with their Figures 5.1–5.3.</li>
+</ul>
+
+<h2>K(n)-local computations</h2>
+<ul>
+<li>K(2)-local sphere: <a href="k2-local-sphere-p5.html">p = 5</a>, <a href="k2-local-sphere-p7.html">p = 7</a></li>
+<li><a href="k2-local-V1-p5.html">K(2)-local V(1) at p = 5</a></li>
+<li>K(3)-local V(2): <a href="k3-local-V2-p5.html">p = 5</a>, <a href="k3-local-V2-p7.html">p = 7</a></li>
+</ul>
+
+<h2>Growth of the stable stems</h2>
+<ul><li><a href="tableaux.html">Tableaux of the stable stems, stem by stem</a>: Adams E₂, Adams–Novikov E₂, π_*S and the K(2)-local sphere at p = 2, 3, 5, 7.</li></ul>
+</main></body></html>
