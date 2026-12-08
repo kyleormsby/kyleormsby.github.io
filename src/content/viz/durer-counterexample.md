@@ -1,5 +1,5 @@
 ---
-title: "A polyhedron with no net?"
+title: "Counterexamples to Dürer's conjecture"
 href: /durer-counterexample/
 year: 2026
 thumb: /thumbs/durer-counterexample.png
@@ -9,4 +9,4 @@ tags:
   - 3D
 ---
 
-Barish's claimed, Lean-checked counterexample to Dürer's conjecture — a tetrahedron with a faint 68-vertex relief on each face, squeezed flat — drawn to scale from its exact rational coordinates: choose a cut forest, unfold it, and fly tens of thousands of binary orders of magnitude down to where two faces land on top of each other.
+Claimed, Lean-checked counterexamples to Dürer's conjecture — Barish's original 276-vertex solid and Erik Demaine's simplifications of it, down to 87 vertices — drawn to scale from their exact rational coordinates: choose a polyhedron and a cut forest, unfold it, and fly in to where two faces land on top of each other.
