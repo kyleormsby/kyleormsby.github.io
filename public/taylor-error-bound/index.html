@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taylor error bound</title>
+<meta name="description" content="The Lagrange error bound for Taylor polynomials: choose f, a, n and x, and compare the actual error |f(x) - P_n(x)| with the bound M|x-a|^(n+1)/(n+1)!.">
+<style>
+  :root{
+    --paper:#f4efe5; --ink:#17140f; --muted:#6d6457; --panel:rgba(244,239,229,.9); --line:rgba(23,20,15,.15);
+    --accent:#a2462a; --blue:#2f5f9c; --faint:rgba(23,20,15,.07); --gold:#b0841f;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#14120f; --ink:#ebe4d6; --muted:#9a9184; --panel:rgba(20,18,15,.9); --line:rgba(235,228,214,.17);
+      --accent:#e08a62; --blue:#7fa8de; --faint:rgba(235,228,214,.07); --gold:#e0b858; }
+  }
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:14px/1.45 ui-serif,Georgia,"Iowan Old Style",serif;overflow:hidden}
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #panel{position:fixed;left:14px;top:14px;width:min(350px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;background:var(--panel);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px;box-shadow:0 8px 30px rgba(0,0,0,.12);box-sizing:border-box}
+  #panel h1{font-size:17px;margin:0 0 2px;font-weight:600;letter-spacing:.01em}
+  .sub{color:var(--muted);font-size:12.5px;margin:0 0 8px}
+  .row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+  .row label{width:44px;color:var(--muted);flex:none}
+  .row input[type=range]{flex:1;min-width:60px;accent-color:var(--accent)}
+  .row output{width:22px;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;flex:none}
+  input.txt{flex:1;min-width:0;font:inherit;font-size:13.5px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+  input.txt:focus{outline:none;border-color:var(--ink)}
+  input.txt.bad{border-color:var(--accent)}
+  input.short{flex:0 0 74px}
+  button{font:inherit;font-size:13px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer}
+  button:hover{border-color:var(--ink)}
+  button.sq{padding:1px 8px;font-size:15px;line-height:1.2}
+  .presets{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 2px;align-items:center}
+  .presets span{font-size:12.5px;color:var(--muted);margin-right:2px}
+  .presets button{padding:1px 7px;font-size:12.5px}
+  #msg{font-size:12px;color:var(--accent);min-height:1.2em;margin:2px 0}
+  .m{font-style:italic}
+  .mut{color:var(--muted)}
+  details{margin-top:8px}
+  details summary{cursor:pointer;color:var(--muted);font-size:12.5px;user-select:none}
+  details p{margin:6px 0;font-size:13px}
+  #panel.min .hideable{display:none}
+  #minbtn{float:right;border:0;padding:0 2px;color:var(--muted);font-size:13px}
+  .read{font-variant-numeric:tabular-nums;font-size:13px;line-height:1.65;margin:6px 0}
+  .read b{font-weight:600}
+  .read .warn{color:var(--accent);font-weight:600}
+  .read hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+  @media (max-width:760px){ #panel{left:8px;top:8px;width:calc(100vw - 16px);padding:9px 11px 8px;max-height:50vh} }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="panel">
+  <button id="minbtn" title="collapse panel">–</button>
+  <h1>Taylor error bound</h1>
+  <div class="sub">|<span class="m">f</span>(<span class="m">x</span>) − <span class="m">P<sub>n</sub></span>(<span class="m">x</span>)| ≤ <span class="m">M</span> |<span class="m">x</span> − <span class="m">a</span>|<sup><span class="m">n</span>+1</sup> / (<span class="m">n</span>+1)!</div>
+  <div class="hideable">
+  <div class="row"><label for="fx"><span class="m">f</span>(<span class="m">x</span>) =</label><input id="fx" class="txt" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+  <div class="presets"><span>try</span>
+    <button data-f="sin(x)" data-a="0" data-x="2" data-n="3" data-w="3.5">sin x</button>
+    <button data-f="e^x" data-a="0" data-x="1" data-n="2" data-w="2">e<sup>x</sup></button>
+    <button data-f="cos(x)" data-a="0" data-x="1.5" data-n="2" data-w="3">cos x</button>
+    <button data-f="1/x" data-a="1" data-x="0.8" data-n="2" data-w="0.45">1/x</button>
+    <button data-f="ln(x)" data-a="1" data-x="2" data-n="3" data-w="1.6">ln x</button>
+  </div>
+  <div class="row"><label for="ain"><span class="m">a</span> =</label><input id="ain" class="txt short" spellcheck="false" autocomplete="off"><span class="mut" style="font-size:12px">center</span></div>
+  <div class="row"><label for="xin"><span class="m">x</span> =</label><input id="xin" class="txt short" spellcheck="false" autocomplete="off"><span class="mut" style="font-size:12px">or drag the dashed line</span></div>
+  <div class="row"><label for="ns"><span class="m">n</span> =</label><button id="nm" class="sq" title="n − 1">−</button><input id="ns" type="range" min="0" max="10" step="1"><button id="np" class="sq" title="n + 1">+</button><output id="nOut"></output></div>
+  <div class="row"><label for="min"><span class="m">M</span> =</label><input id="min" class="txt short" spellcheck="false" autocomplete="off" placeholder="auto"><span class="mut" style="font-size:12px">blank: the true maximum</span></div>
+  <div id="msg"></div>
+  <div class="read" id="read"></div>
+  <details><summary>what is this?</summary>
+    <p>Top graph: <span class="m">f</span> (dark) and its Taylor polynomial <span class="m">P<sub>n</sub></span> centered at <span class="m">a</span> (colored). The shaded band is <span class="m">P<sub>n</sub></span> plus or minus the error bound; between <span class="m">a</span> and <span class="m">x</span>, the graph of <span class="m">f</span> must stay inside it.</p>
+    <p>Bottom graph: the actual error |<span class="m">f</span> − <span class="m">P<sub>n</sub></span>| (dark) and the bound <span class="m">M</span>|<span class="m">t</span> − <span class="m">a</span>|<sup><span class="m">n</span>+1</sup>/(<span class="m">n</span>+1)! (colored). The dark curve stays under the colored one between <span class="m">a</span> and <span class="m">x</span>.</p>
+    <p><span class="m">M</span> must be at least as large as |<span class="m">f</span><sup>(<span class="m">n</span>+1)</sup>(<span class="m">t</span>)| for <i>every</i> <span class="m">t</span> between <span class="m">a</span> and <span class="m">x</span>. Left blank, the demo uses the true maximum and reports where it occurs. Type your own <span class="m">M</span> to test it: any larger value is still a bound (a weaker one); a smaller value is not, and the error can escape. Try 1/<span class="m">x</span> with <span class="m">M</span> = 6, the value at the center.</p>
+    <p>Drag the dashed <span class="m">x</span> line to move <span class="m">x</span>. Drag anywhere else to pan (the top graph in both directions, the error graph sideways); scroll to zoom; double-click to reset the view. Keys: ← → change <span class="m">n</span>. The address bar keeps the settings.</p>
+  </details>
+  </div>
+</div>
+<script>
+'use strict';
+// ---------- truncated power series ("jets"): exact Taylor coefficients, no symbolic algebra ----------
+const J = (() => {
+  let N = 20;
+  const Z = () => new Float64Array(N + 1);
+  const con = (c) => { const r = Z(); r[0] = c; return r; };
+  const add = (a, b) => a.map((v, i) => v + b[i]);
+  const sub = (a, b) => a.map((v, i) => v - b[i]);
+  const neg = (a) => a.map((v) => -v);
+  const scale = (a, s) => a.map((v) => v * s);
+  function mul(a, b) { const r = Z(); for (let k = 0; k <= N; k++) { let s = 0; for (let i = 0; i <= k; i++) s += a[i] * b[k - i]; r[k] = s; } return r; }
+  function div(a, b) { const r = Z(); for (let k = 0; k <= N; k++) { let s = a[k]; for (let i = 1; i <= k; i++) s -= b[i] * r[k - i]; r[k] = s / b[0]; } return r; }
+  function exp(a) { const r = Z(); r[0] = Math.exp(a[0]); for (let k = 1; k <= N; k++) { let s = 0; for (let i = 1; i <= k; i++) s += i * a[i] * r[k - i]; r[k] = s / k; } return r; }
+  function ln(a) { const r = Z(); r[0] = a[0] > 0 ? Math.log(a[0]) : NaN; for (let k = 1; k <= N; k++) { let s = 0; for (let i = 1; i < k; i++) s += i * r[i] * a[k - i]; r[k] = (a[k] - s / k) / a[0]; } return r; }
+  function sincos(a) { const s = Z(), c = Z(); s[0] = Math.sin(a[0]); c[0] = Math.cos(a[0]);
+    for (let k = 1; k <= N; k++) { let p = 0, q = 0; for (let i = 1; i <= k; i++) { p += i * a[i] * c[k - i]; q += i * a[i] * s[k - i]; } s[k] = p / k; c[k] = -q / k; } return [s, c]; }
+  function ipow(a, n) { if (n < 0) return div(con(1), ipow(a, -n)); let r = con(1), b = a; while (n) { if (n & 1) r = mul(r, b); n >>= 1; if (n) b = mul(b, b); } return r; }
+  function rpow(a, p) { // a^p, p a real constant
+    if (Number.isInteger(p) && Math.abs(p) <= 64) return ipow(a, p);
+    if (a[0] < 0) { const q = 1 / p; if (Number.isInteger(q) && Math.abs(q) % 2 === 1) return neg(rpow(neg(a), p)); }
+    const r = Z(); r[0] = a[0] > 0 ? Math.pow(a[0], p) : NaN;
+    for (let k = 1; k <= N; k++) { let s = 0; for (let i = 1; i <= k; i++) s += (p * i - (k - i)) * a[i] * r[k - i]; r[k] = s / (k * a[0]); } return r; }
+  function integ(a, h, f0) { const r = Z(); r[0] = f0; for (let k = 1; k <= N; k++) { let s = 0; for (let i = 1; i <= k; i++) s += i * a[i] * h[k - i]; r[k] = s / k; } return r; } // F(a) where F' = h(a)
+  const one = () => con(1);
+  const FN = {
+    exp, ln, log: ln, log10: (a) => scale(ln(a), 1 / Math.LN10), log2: (a) => scale(ln(a), 1 / Math.LN2),
+    sqrt: (a) => rpow(a, .5), cbrt: (a) => rpow(a, 1 / 3),
+    sin: (a) => sincos(a)[0], cos: (a) => sincos(a)[1], tan: (a) => { const [s, c] = sincos(a); return div(s, c); },
+    sec: (a) => div(one(), sincos(a)[1]), csc: (a) => div(one(), sincos(a)[0]), cot: (a) => { const [s, c] = sincos(a); return div(c, s); },
+    atan: (a) => integ(a, div(one(), add(one(), mul(a, a))), Math.atan(a[0])),
+    asin: (a) => integ(a, rpow(sub(one(), mul(a, a)), -.5), Math.asin(a[0])),
+    acos: (a) => integ(a, neg(rpow(sub(one(), mul(a, a)), -.5)), Math.acos(a[0])),
+    sinh: (a) => scale(sub(exp(a), exp(neg(a))), .5), cosh: (a) => scale(add(exp(a), exp(neg(a))), .5),
+    tanh: (a) => { const p = exp(a), m = exp(neg(a)); return div(sub(p, m), add(p, m)); },
+    abs: (a) => a[0] > 0 ? a : a[0] < 0 ? neg(a) : a.map((v, i) => i ? NaN : 0),
+  };
+  FN.arctan = FN.atan; FN.arcsin = FN.asin; FN.arccos = FN.acos;
+  return { setN: (n) => { N = n; }, con, add, sub, neg, mul, div, exp, ln, rpow, FN, x: (a) => { const r = Z(); r[0] = a; if (N >= 1) r[1] = 1; return r; } };
+})();
+
+// ---------- expression parser (no eval) -> AST ----------
+const Expr = (() => {
+  const NUM = { sqrt: Math.sqrt, cbrt: Math.cbrt, exp: Math.exp, ln: Math.log, log: Math.log, log10: Math.log10, log2: Math.log2,
+    sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (t) => 1 / Math.cos(t), csc: (t) => 1 / Math.sin(t), cot: (t) => 1 / Math.tan(t),
+    asin: Math.asin, acos: Math.acos, atan: Math.atan, arcsin: Math.asin, arccos: Math.acos, arctan: Math.atan,
+    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, abs: Math.abs };
+  const CONST = { pi: Math.PI, e: Math.E, tau: 2 * Math.PI };
+  const NAMES = Object.keys(NUM).concat(Object.keys(CONST), ['x']).sort((p, q) => q.length - p.length);
+  function tokenize(s) {
+    s = s.replace(/π/g, 'pi').replace(/√/g, 'sqrt').replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/\*\*/g, '^');
+    const out = []; let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      const num = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+      if (num) { out.push({ t: 'n', v: parseFloat(num[0]) }); i += num[0].length; continue; }
+      const id = /^[a-z][a-z0-9]*/i.exec(s.slice(i));
+      if (id) {
+        let w = id[0].toLowerCase();
+        while (w.length) { const k = NAMES.find((n) => w.startsWith(n)); if (!k) throw new Error('unknown name “' + w + '”'); out.push({ t: 'id', v: k }); w = w.slice(k.length); }
+        i += id[0].length; continue;
+      }
+      if (c === '|') throw new Error('write abs(x) for |x|');
+      if ('+-*/^()'.includes(c)) { out.push({ t: c }); i++; continue; }
+      throw new Error('unexpected “' + c + '”');
+    }
+    return out;
+  }
+  function parse(src) {
+    const T = tokenize(src); let p = 0;
+    const peek = () => T[p], next = () => T[p++];
+    const expect = (t) => { if (!T[p] || T[p].t !== t) throw new Error('expected “' + t + '”'); p++; };
+    const isFn = (t) => t && t.t === 'id' && t.v in NUM;
+    const startsAtom = (t) => t && (t.t === 'n' || t.t === 'id' || t.t === '(');
+    function expr() { let f = term(); while (peek() && (peek().t === '+' || peek().t === '-')) { const op = next().t; f = { k: op, a: f, b: term() }; } return f; }
+    function term() {
+      let f = unary();
+      for (;;) { const t = peek();
+        if (t && (t.t === '*' || t.t === '/')) { next(); f = { k: t.t, a: f, b: unary() }; }
+        else if (startsAtom(t)) f = { k: '*', a: f, b: power() };
+        else return f; }
+    }
+    function unary() { if (peek() && peek().t === '-') { next(); return { k: 'neg', a: unary() }; } if (peek() && peek().t === '+') { next(); return unary(); } return power(); }
+    function power() { const base = primary(); if (peek() && peek().t === '^') { next(); return { k: '^', a: base, b: unary() }; } return base; }
+    function bare() { // argument of a function written without parentheses: sin 2x, cos x^2
+      let f = null;
+      for (;;) { const t = peek(); if (!t || !(t.t === 'n' || (t.t === 'id' && !(t.v in NUM)))) break; const g = power(); f = f ? { k: '*', a: f, b: g } : g; }
+      if (!f) throw new Error('missing argument'); return f;
+    }
+    function primary() {
+      const t = next(); if (!t) throw new Error('incomplete expression');
+      if (t.t === 'n') return { k: 'num', v: t.v };
+      if (t.t === '(') { const f = expr(); expect(')'); return f; }
+      if (t.t === 'id') {
+        if (t.v === 'x') return { k: 'x' };
+        if (t.v in CONST) return { k: 'num', v: CONST[t.v], name: t.v };
+        let pw = null; if (peek() && peek().t === '^') { next(); pw = unary(); } // sin^2 x
+        let arg; if (peek() && peek().t === '(') { next(); arg = expr(); expect(')'); } else arg = bare();
+        const f = { k: 'fn', name: t.v, a: arg }; return pw ? { k: '^', a: f, b: pw } : f;
+      }
+      throw new Error('unexpected “' + t.t + '”');
+    }
+    if (!T.length) throw new Error('empty');
+    const f = expr(); if (p < T.length) throw new Error('unexpected “' + (T[p].v ?? T[p].t) + '”'); return f;
+  }
+  const isConst = (n) => n.k === 'num' ? true : n.k === 'x' ? false : n.k === 'fn' || n.k === 'neg' ? isConst(n.a) : isConst(n.a) && isConst(n.b);
+  function npow(b, e) { if (b < 0 && !Number.isInteger(e)) { const r = 1 / e; if (Number.isInteger(r) && Math.abs(r) % 2 === 1) return -Math.pow(-b, e); } return Math.pow(b, e); }
+  function compile(n) { // AST -> fast numeric closure
+    switch (n.k) {
+      case 'num': { const v = n.v; return () => v; }
+      case 'x': return (x) => x;
+      case 'neg': { const a = compile(n.a); return (x) => -a(x); }
+      case 'fn': { const a = compile(n.a), f = NUM[n.name]; return (x) => f(a(x)); }
+      default: { const a = compile(n.a), b = compile(n.b);
+        return n.k === '+' ? (x) => a(x) + b(x) : n.k === '-' ? (x) => a(x) - b(x) : n.k === '*' ? (x) => a(x) * b(x) : n.k === '/' ? (x) => a(x) / b(x) : (x) => npow(a(x), b(x)); }
+    }
+  }
+  function jet(n, a) { // AST -> Taylor coefficients at a
+    switch (n.k) {
+      case 'num': return J.con(n.v);
+      case 'x': return J.x(a);
+      case 'neg': return J.neg(jet(n.a, a));
+      case 'fn': return J.FN[n.name](jet(n.a, a));
+      case '+': return J.add(jet(n.a, a), jet(n.b, a));
+      case '-': return J.sub(jet(n.a, a), jet(n.b, a));
+      case '*': return J.mul(jet(n.a, a), jet(n.b, a));
+      case '/': return J.div(jet(n.a, a), jet(n.b, a));
+      case '^': if (isConst(n.b)) return J.rpow(jet(n.a, a), compile(n.b)(0));
+        if (n.a.k === 'num' && n.a.name === 'e') return J.exp(jet(n.b, a));
+        return J.exp(J.mul(jet(n.b, a), J.ln(jet(n.a, a))));
+    }
+  }
+  return { parse, compile, jet, isConst };
+})();
+
+
+// ---------- state ----------
+const $ = (id) => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d'), panel = $('panel');
+const NMAX = 10;
+const S = { src: 'sin(x)', asrc: '0', xsrc: '2', n: 3, msrc: '', w: 3.5, c: null, dy: 0 }; // c: view center (null = a); dy: vertical pan of the top graph
+const cx = () => (S.c === null ? a : S.c);
+let f = null, ast = null, a = 0, x0 = 1, coef = [], ok = false, Mauto = NaN, Mat = NaN, M = NaN, userM = false, yrTop = [-1, 1];
+let W = 0, H = 0, DPR = 1, T = null, Bm = null;
+
+function readHash() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.get('f')) S.src = q.get('f'); if (q.get('a')) S.asrc = q.get('a'); if (q.get('x')) S.xsrc = q.get('x');
+  if (q.get('n')) S.n = Math.max(0, Math.min(NMAX, parseInt(q.get('n'), 10) || 0));
+  if (q.get('m')) S.msrc = q.get('m');
+  const w = parseFloat(q.get('w')); if (w > 0) S.w = w;
+}
+function writeHash() { history.replaceState(null, '', '#' + new URLSearchParams({ f: S.src, a: S.asrc, x: S.xsrc, n: S.n, m: S.msrc, w: +S.w.toPrecision(4) })); }
+const fact = (k) => { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
+const P = (t) => { let s = 0; const d = t - a; for (let k = S.n; k >= 0; k--) s = s * d + coef[k]; return s; };
+const dnext = (t) => { J.setN(S.n + 1); return Expr.jet(ast, t)[S.n + 1] * fact(S.n + 1); }; // f^(n+1)(t)
+const bound = (t) => M * Math.pow(Math.abs(t - a), S.n + 1) / fact(S.n + 1);
+function constant(src, name) { const t = Expr.parse(src); if (!Expr.isConst(t)) throw new Error(name + ' must be a number'); const v = Expr.compile(t)(0); if (!Number.isFinite(v)) throw new Error(name + ' is not a number'); return v; }
+
+function update() {
+  ok = false; $('msg').textContent = ''; const bad = (id, on) => $(id).classList.toggle('bad', on);
+  ['fx', 'ain', 'xin', 'min'].forEach((id) => bad(id, false));
+  try { ast = Expr.parse(S.src); f = Expr.compile(ast); } catch (e) { bad('fx', true); $('msg').textContent = 'f: ' + e.message; draw(); return; }
+  try { a = constant(S.asrc, 'a'); } catch (e) { bad('ain', true); $('msg').textContent = e.message; draw(); return; }
+  try { x0 = constant(S.xsrc, 'x'); } catch (e) { bad('xin', true); $('msg').textContent = e.message; draw(); return; }
+  userM = S.msrc.trim() !== '';
+  let Mu = NaN; if (userM) { try { Mu = constant(S.msrc, 'M'); if (Mu < 0) throw new Error('M must not be negative'); } catch (e) { bad('min', true); $('msg').textContent = e.message; draw(); return; } }
+  J.setN(S.n); coef = Array.from(Expr.jet(ast, a));
+  if (!coef.every(Number.isFinite)) { $('msg').textContent = 'f does not have ' + S.n + ' derivative' + (S.n === 1 ? '' : 's') + ' at a.'; draw(); return; }
+  // true maximum of |f^(n+1)| between a and x
+  Mauto = 0; Mat = a; const K = 400;
+  const dabs = (t) => { const d = Math.abs(dnext(t)); return Number.isFinite(d) && Number.isFinite(f(t)) ? d : Infinity; };
+  for (let i = 0; i <= K; i++) { const t = a + (x0 - a) * i / K, d = dabs(t); if (d > Mauto) { Mauto = d; Mat = t; } if (d === Infinity) break; }
+  if (Number.isFinite(Mauto) && x0 !== a) { // look closer around the largest sample: a pole between samples shows up as runaway growth
+    const h = (x0 - a) / K, lo = Mat - h, hi = Mat + h, inside = (t) => (t - a) * (t - x0) <= 0; let fine = Mauto, at = Mat;
+    for (let i = 0; i <= 200; i++) { const t = lo + (hi - lo) * i / 200; if (!inside(t)) continue; const d = dabs(t); if (d > fine) { fine = d; at = t; } }
+    if (fine > 20 * Mauto) { Mauto = Infinity; Mat = at; } else { Mauto = fine; Mat = at; }
+  }
+  M = userM ? Mu : Mauto;
+  // vertical range of the top graph: follow f on the window
+  const xl = cx() - S.w, xr = cx() + S.w, ys = [];
+  for (let i = 0; i <= 400; i++) { const y = f(xl + (xr - xl) * i / 400); if (Number.isFinite(y)) ys.push(y); }
+  ys.sort((p, q) => p - q);
+  let lo = ys.length ? ys[Math.floor(ys.length * .03)] : -1, hi = ys.length ? ys[Math.ceil(ys.length * .97) - 1] : 1;
+  lo = Math.min(lo, coef[0]); hi = Math.max(hi, coef[0]); if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * .3; yrTop = [lo - pad + S.dy, hi + pad + S.dy];
+  ok = true; writeHash(); draw();
+}
+
+// ---------- formatting ----------
+function num(v, p = 4) { if (v === Infinity) return '∞'; if (!Number.isFinite(v)) return 'undefined'; if (Math.abs(v) < 1e-14) return '0';
+  const s = Math.abs(v) >= 1e6 || Math.abs(v) < 1e-4 ? v.toExponential(p - 1).replace(/\.?0+e/, 'e').replace('e+', 'e') : String(+v.toPrecision(p)); return s.replace('-', '−'); }
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function niceStep(span, target) { const raw = span / target, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+function fmtTick(t, step) { if (Math.abs(step) < 1e-4 || Math.abs(step) >= 1e5) return Math.abs(t) < step / 2 ? '0' : t.toExponential(0).replace('e+', 'e').replace('-', '−');
+  const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); let s = t.toFixed(Math.min(d, 8)); if (/^-?0\.?0*$/.test(s)) s = '0'; return s.replace('-', '−'); }
+
+// ---------- drawing ----------
+function frame(b, xr, yr, label) { // grid, ticks, and coordinate maps for one graph
+  const X = (x) => b.x0 + (x - xr[0]) / (xr[1] - xr[0]) * (b.x1 - b.x0), Y = (y) => b.y1 - (y - yr[0]) / (yr[1] - yr[0]) * (b.y1 - b.y0);
+  const muted = css('--muted'), sx = niceStep(xr[1] - xr[0], Math.max(3, (b.x1 - b.x0) / 80)), sy = niceStep(yr[1] - yr[0], Math.max(2, (b.y1 - b.y0) / 50));
+  ctx.strokeStyle = css('--faint'); ctx.lineWidth = 1; ctx.beginPath();
+  for (let t = Math.ceil(xr[0] / sx) * sx; t <= xr[1] + 1e-9 * sx; t += sx) { ctx.moveTo(X(t), b.y0); ctx.lineTo(X(t), b.y1); }
+  for (let t = Math.ceil(yr[0] / sy) * sy; t <= yr[1] + 1e-9 * sy; t += sy) { ctx.moveTo(b.x0, Y(t)); ctx.lineTo(b.x1, Y(t)); }
+  ctx.stroke();
+  ctx.strokeStyle = muted; ctx.beginPath();
+  if (yr[0] <= 0 && yr[1] >= 0) { ctx.moveTo(b.x0, Y(0)); ctx.lineTo(b.x1, Y(0)); }
+  if (xr[0] <= 0 && xr[1] >= 0) { ctx.moveTo(X(0), b.y0); ctx.lineTo(X(0), b.y1); }
+  ctx.stroke();
+  ctx.strokeStyle = css('--line'); ctx.strokeRect(b.x0 + .5, b.y0 + .5, b.x1 - b.x0 - 1, b.y1 - b.y0 - 1);
+  ctx.font = '12px ui-serif, Georgia, serif'; ctx.fillStyle = muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let t = Math.ceil(xr[0] / sx) * sx; t <= xr[1] + 1e-9 * sx; t += sx) { const px = X(t); if (px > b.x0 + 8 && px < b.x1 - 8) ctx.fillText(fmtTick(t, sx), px, b.y1 + 4); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let t = Math.ceil(yr[0] / sy) * sy; t <= yr[1] + 1e-9 * sy; t += sy) { const py = Y(t); if (py > b.y0 + 6 && py < b.y1 - 6) ctx.fillText(fmtTick(t, sy), b.x0 - 5, py); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = muted; ctx.fillText(label, b.x0 + 7, b.y0 + 6);
+  return { X, Y, b, xr, yr };
+}
+function curve(F, fn, color, width, from, to, dash) {
+  const b = F.b, hgt = b.y1 - b.y0, lo = from ?? F.xr[0], hi = to ?? F.xr[1], Mx = Math.max(200, Math.round(Math.abs(F.X(hi) - F.X(lo)) * 1.5));
+  ctx.beginPath(); let pen = false, py = 0;
+  for (let i = 0; i <= Mx; i++) { const x = lo + (hi - lo) * i / Mx, y = fn(x);
+    if (!Number.isFinite(y)) { pen = false; continue; }
+    const sy = Math.max(b.y0 - 4 * hgt, Math.min(b.y1 + 4 * hgt, F.Y(y)));
+    if (pen && Math.abs(sy - py) > 3 * hgt) pen = false;
+    if (pen) ctx.lineTo(F.X(x), sy); else ctx.moveTo(F.X(x), sy); pen = true; py = sy; }
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([]);
+}
+const clip = (b) => { ctx.save(); ctx.beginPath(); ctx.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); ctx.clip(); };
+function vline(F, x, color, text) { const px = F.X(x); if (px < F.b.x0 || px > F.b.x1) return; ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(px, F.b.y0); ctx.lineTo(px, F.b.y1); ctx.stroke(); ctx.setLineDash([]);
+  if (text) { ctx.fillStyle = color; ctx.font = 'italic 13px ui-serif, Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(text, px, F.b.y0 - 2); } }
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  const r = panel.getBoundingClientRect();
+  const box = W > 760 ? { x0: r.right + 52, y0: 20, x1: W - 16, y1: H - 26 } : { x0: 46, y0: r.bottom + 18, x1: W - 10, y1: H - 22 };
+  if (box.x1 - box.x0 < 80 || box.y1 - box.y0 < 120) { T = Bm = null; readout(); return; }
+  const split = box.y0 + (box.y1 - box.y0) * .58;
+  const bt = { x0: box.x0, y0: box.y0, x1: box.x1, y1: split - 22 }, bb = { x0: box.x0, y0: split + 14, x1: box.x1, y1: box.y1 };
+  const xr = [cx() - S.w, cx() + S.w], ink = css('--ink'), accent = css('--accent'), gold = css('--gold');
+  T = frame(bt, xr, yrTop, 'f and Pₙ, with the guaranteed band');
+  let ymax = 1;
+  if (ok) { const e = Math.abs(f(x0) - P(x0)), bx = bound(x0); ymax = 1.3 * Math.max(Number.isFinite(bx) ? bx : 0, Number.isFinite(e) ? e : 0); if (!(ymax > 0)) ymax = 1; }
+  Bm = frame(bb, xr, [0, ymax], 'actual error |f − Pₙ| and the bound');
+  if (!ok) { if (f) { clip(bt); curve(T, f, ink, 2.4); ctx.restore(); } readout(); return; }
+  const lo = Math.min(a, x0), hi = Math.max(a, x0), finiteM = Number.isFinite(M);
+  // top: band, curves
+  clip(bt);
+  if (finiteM && hi > lo) { const K = 240, cy = (v) => Math.max(bt.y0 - 50, Math.min(bt.y1 + 50, T.Y(v)));
+    ctx.beginPath(); for (let i = 0; i <= K; i++) { const t = lo + (hi - lo) * i / K; ctx.lineTo(T.X(t), cy(P(t) + bound(t))); }
+    for (let i = K; i >= 0; i--) { const t = lo + (hi - lo) * i / K; ctx.lineTo(T.X(t), cy(P(t) - bound(t))); }
+    ctx.closePath(); ctx.fillStyle = gold; ctx.globalAlpha = .28; ctx.fill(); ctx.globalAlpha = 1; }
+  curve(T, P, accent, 2.4); curve(T, f, ink, 2.4);
+  const fy = f(x0), py = P(x0);
+  if (Number.isFinite(py)) { ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(T.X(x0), T.Y(py), 4, 0, 7); ctx.fill(); }
+  if (Number.isFinite(fy)) { ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(T.X(x0), T.Y(fy), 4, 0, 7); ctx.fill(); }
+  ctx.fillStyle = css('--paper'); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(T.X(a), T.Y(coef[0]), 5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  vline(T, a, css('--muted'), 'a'); vline(T, x0, accent, 'x');
+  // bottom: error and bound
+  clip(bb);
+  if (hi > lo) { ctx.fillStyle = css('--faint'); ctx.fillRect(Bm.X(lo), bb.y0, Bm.X(hi) - Bm.X(lo), bb.y1 - bb.y0); }
+  if (finiteM && hi > lo) curve(Bm, bound, accent, 2.4, lo, hi);
+  curve(Bm, (t) => Math.abs(f(t) - P(t)), ink, 2.2);
+  if (finiteM) { ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(Bm.X(x0), Bm.Y(bound(x0)), 4, 0, 7); ctx.fill(); }
+  const ey = Math.abs(fy - py); if (Number.isFinite(ey)) { ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(Bm.X(x0), Bm.Y(ey), 4, 0, 7); ctx.fill(); }
+  ctx.restore();
+  vline(Bm, a, css('--muted')); vline(Bm, x0, accent);
+  // legend
+  if (bt.x1 - bt.x0 > 300) { const lx = bt.x1 - 128, ly = bt.y0 + 16; ctx.font = '13px ui-serif, Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = css('--panel'); ctx.fillRect(lx - 8, ly - 12, 130, 64);
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 22, ly); ctx.stroke(); ctx.fillStyle = ink; ctx.fillText('f', lx + 30, ly);
+    ctx.strokeStyle = accent; ctx.beginPath(); ctx.moveTo(lx, ly + 20); ctx.lineTo(lx + 22, ly + 20); ctx.stroke(); ctx.fillStyle = accent; ctx.fillText('P' + String(S.n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]), lx + 30, ly + 20);
+    ctx.fillStyle = gold; ctx.globalAlpha = .4; ctx.fillRect(lx, ly + 33, 22, 14); ctx.globalAlpha = 1; ctx.fillStyle = css('--muted'); ctx.fillText('Pₙ ± bound', lx + 30, ly + 40); }
+  readout();
+}
+function readout() {
+  if (!ok) { $('read').innerHTML = ''; return; }
+  const n = S.n, I = (s) => '<span class="m">' + s + '</span>', Pn = I('P') + '<sub>' + n + '</sub>', d = I('f') + '<sup>(' + (n + 1) + ')</sup>';
+  const fx = f(x0), px = P(x0), err = Math.abs(fx - px), bx = bound(x0);
+  let h = Pn + '(' + num(x0) + ') = <b>' + num(px, 7) + '</b><br>' + I('f') + '(' + num(x0) + ') = ' + num(fx, 7) + '<br>actual error = <b>' + num(err, 3) + '</b><hr>';
+  h += 'max of |' + d + '| between ' + I('a') + ' and ' + I('x') + ' = ' + num(Mauto) + (Number.isFinite(Mauto) && Math.abs(x0 - a) > 0 ? ', at ' + I('t') + ' = ' + num(Mat) : '') + '<br>';
+  h += I('M') + ' = <b>' + num(M) + '</b>' + (userM ? ' <span class="mut">(yours)</span>' : '') + '<br>';
+  h += 'bound = ' + num(M) + ' · ' + num(Math.abs(x0 - a)) + '<sup>' + (n + 1) + '</sup> / ' + (n + 1) + '! = <b>' + num(bx, 3) + '</b>';
+  if (!Number.isFinite(Mauto)) h += '<br><span class="warn">' + d + ' is unbounded or undefined between a and x: no bound.</span>';
+  else if (userM && M < Mauto * (1 - 1e-9)) h += '<br><span class="warn">This M is too small: it is not a bound on the whole interval.' + (err > bx * (1 + 1e-9) ? ' The actual error exceeds the “bound.”' : '') + '</span>';
+  else if (Number.isFinite(bx) && Number.isFinite(px)) h += '<hr>so ' + I('f') + '(' + num(x0) + ') is between ' + num(px - bx, 6) + ' and ' + num(px + bx, 6);
+  $('read').innerHTML = h;
+}
+function resize() { DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; draw(); }
+
+// ---------- controls ----------
+const fxEl = $('fx'), ainEl = $('ain'), xinEl = $('xin'), minEl = $('min'), ns = $('ns');
+function setN(n) { S.n = Math.max(0, Math.min(NMAX, n)); ns.value = S.n; $('nOut').textContent = S.n; update(); }
+ns.addEventListener('input', () => setN(+ns.value));
+$('nm').addEventListener('click', () => setN(S.n - 1));
+$('np').addEventListener('click', () => setN(S.n + 1));
+let timer = null;
+const soon = () => { clearTimeout(timer); timer = setTimeout(() => { S.src = fxEl.value; S.asrc = ainEl.value; S.xsrc = xinEl.value; S.msrc = minEl.value; update(); }, 180); };
+for (const el of [fxEl, ainEl, xinEl, minEl]) el.addEventListener('input', soon);
+for (const b of document.querySelectorAll('.presets button')) b.addEventListener('click', () => {
+  S.c = null; S.dy = 0; S.src = fxEl.value = b.dataset.f; S.asrc = ainEl.value = b.dataset.a; S.xsrc = xinEl.value = b.dataset.x; S.msrc = minEl.value = ''; S.w = +b.dataset.w; setN(+b.dataset.n);
+});
+$('minbtn').addEventListener('click', () => { panel.classList.toggle('min'); $('minbtn').textContent = panel.classList.contains('min') ? '+' : '–'; draw(); });
+document.querySelector('details').addEventListener('toggle', draw);
+const inPlots = (e) => T && e.clientX >= T.b.x0 && e.clientX <= T.b.x1 && e.clientY >= T.b.y0 && e.clientY <= Bm.b.y1;
+let mode = null, last = null, yFrozen = null;
+const nearX = (e) => ok && Math.abs(e.clientX - T.X(x0)) < 12;
+function dragX(e) { const xr = T.xr, t = xr[0] + (e.clientX - T.b.x0) / (T.b.x1 - T.b.x0) * (xr[1] - xr[0]), step = niceStep(2 * S.w, 400);
+  const v = +(Math.round(Math.max(xr[0], Math.min(xr[1], t)) / step) * step).toPrecision(10); S.xsrc = xinEl.value = String(v); update(); }
+cv.addEventListener('pointerdown', (e) => { if (!inPlots(e)) return; cv.setPointerCapture(e.pointerId);
+  if (nearX(e)) { mode = 'x'; dragX(e); } else { mode = e.clientY <= T.b.y1 ? 'pan' : 'panx'; last = [e.clientX, e.clientY]; yFrozen = yrTop.slice(); cv.style.cursor = 'grabbing'; } });
+cv.addEventListener('pointermove', (e) => {
+  if (mode === 'x') { dragX(e); return; }
+  if (mode === 'pan' || mode === 'panx') { // the top graph pans both ways; the error graph only sideways
+    const dx = (e.clientX - last[0]) / (T.b.x1 - T.b.x0) * 2 * S.w; S.c = cx() - dx;
+    if (mode === 'pan') { const d = (e.clientY - last[1]) / (T.b.y1 - T.b.y0) * (yFrozen[1] - yFrozen[0]); yFrozen = [yFrozen[0] + d, yFrozen[1] + d]; }
+    last = [e.clientX, e.clientY]; yrTop = yFrozen.slice(); draw(); return; }
+  cv.style.cursor = !inPlots(e) ? '' : nearX(e) ? 'ew-resize' : 'grab';
+});
+const up = () => { if (mode === 'pan' || mode === 'panx') { // keep the vertical position: store it as an offset from the automatic range
+    const keep = yFrozen.slice(); S.dy = 0; update(); S.dy = keep[0] - yrTop[0]; yrTop = keep; draw(); cv.style.cursor = 'grab'; }
+  mode = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', (e) => { if (!inPlots(e)) return; e.preventDefault(); const w = S.w * Math.exp(Math.max(-1, Math.min(1, e.deltaY / 240)));
+  if (w > 1e-4 && w < 1e4) { S.w = w; S.dy = 0; update(); } }, { passive: false });
+cv.addEventListener('dblclick', (e) => { if (inPlots(e)) { S.c = null; S.dy = 0; update(); } });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  if (e.key === 'ArrowRight') { setN(S.n + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { setN(S.n - 1); e.preventDefault(); } });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', draw);
+addEventListener('resize', resize);
+
+readHash();
+fxEl.value = S.src; ainEl.value = S.asrc; xinEl.value = S.xsrc; minEl.value = S.msrc; ns.value = S.n; $('nOut').textContent = S.n;
+DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR;
+update();
+</script>
+</body>
+</html>
