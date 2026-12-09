@@ -1,0 +1,344 @@
+% Practice final solutions.
+\documentclass[11pt]{article}
+\usepackage{amssymb, amsmath, libertine, hyperref, xcolor, booktabs, enumitem, microtype}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.85in,top=0.75in,bottom=0.75in]{geometry}
+\usepackage{tikz}
+\newcommand{\gridxy}[4]{% xmin xmax ymin ymax -- gridlines exactly on the ticks
+  \foreach \gX in {#1,...,#2} \draw[gray!25] (\gX,#3) -- (\gX,#4);
+  \foreach \gY in {#3,...,#4} \draw[gray!25] (#1,\gY) -- (#2,\gY);}
+\definecolor{dark-red}{rgb}{0.4,0.15,0.15}
+\definecolor{blue-g}{rgb}{0.15,0.28,0.45}
+\hypersetup{colorlinks, linkcolor=dark-red, urlcolor=dark-red}
+\setlist[enumerate,2]{label=(\roman*), leftmargin=*, itemsep=2pt, topsep=2pt}
+\pagestyle{empty}
+\newcommand{\prob}[2]{\medskip\noindent\textbf{\large #1}\hfill\textit{#2}\par\smallskip}
+\setlist[enumerate,1]{label=\textbf{(\alph*)}, leftmargin=*, itemsep=7pt, topsep=5pt}
+\newenvironment{statement}{\par\color{gray!55!black}}{\par\medskip}
+\newif\ifgradernotes
+\ifdefined\withgradernotes \gradernotestrue \fi
+\newcommand{\graders}[1]{\ifgradernotes\par\medskip\noindent
+  \fcolorbox{blue-g}{blue-g!6}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{\small
+  \textbf{\color{blue-g}For graders.} #1}}\par\fi}
+\begin{document}
+\begin{center}
+{\Large\bfseries Math 111: Calculus \quad Practice Final Exam --- Solutions}\ifgradernotes\\[3pt]
+{\large\color{blue-g} with grading notes --- not for students}\fi
+\end{center}
+
+\medskip
+\noindent Problem statements are in gray. These are written out in full. On the exam you
+would not need this much prose, but you would need the \emph{reasons}, and every reason
+here is one that earns marks.
+
+\bigskip\hrule
+\prob{1. A solar array}{}
+\begin{statement}
+A solar array's power output $p(t)$, in kilowatts, is recorded every hour
+starting at 8\textsc{a.m.} ($t=0$):
+\smallskip
+\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+$t$ (hours) & 0 & 1 & 2 & 3 & 4\\
+$p(t)$ (kW) & 2 & 6 & 9 & 11 & 12\\
+\bottomrule
+\end{tabular}
+\end{center}
+\smallskip
+Assume $p$ is increasing and concave down on $[0,4]$. (Power is the rate at which energy
+is produced; a kilowatt sustained for an hour is one kilowatt-hour, kWh, of energy.)
+\end{statement}
+\begin{enumerate}
+\item {\color{gray!55!black}Estimate $p'(2)$. State its units, and write one sentence saying what your estimate means.}
+
+\smallskip
+$p'(2)\approx\frac{p(3)-p(1)}{3-1}=\frac{11-6}2=2.5$ kilowatts \emph{per hour}. At
+10\textsc{a.m.} the array's output is rising by about $2.5$ kW each hour. (The one-sided
+estimates $3$ and $2$ are also reasonable.)
+\item {\color{gray!55!black}In a sentence, with units, say what $\int_0^4p(t)\,dt$ means. Compute $L_4$ and $R_4$.
+Which is an over-estimate and which an under-estimate, and why?}
+
+\smallskip
+$\int_0^4p(t)\,dt$ is the total energy, in kilowatt-hours, the array produces between
+8\textsc{a.m.} and noon: (kW)$\times$(hr). With $\Delta t=1$, $L_4=2+6+9+11=28$ kWh
+and $R_4=6+9+11+12=38$ kWh. Since $p$ is increasing, the left rectangles sit under the
+graph ($L_4$ is an under-estimate) and the right rectangles stick above it ($R_4$ is an
+over-estimate).
+\item {\color{gray!55!black}Compute the trapezoid estimate $T_4$. Is it too large or too small? Explain with a
+picture of a single subinterval. Then give the narrowest interval you can that must contain
+$\int_0^4p(t)\,dt$.}
+
+\smallskip
+$T_4=\frac12(28+38)=33$ kWh. The top of each trapezoid is a chord; $p$ is concave
+down, so the chord lies below the graph and $T_4$ is too small. The energy produced is
+between $33$ and $38$ kWh.
+\item {\color{gray!55!black}All the energy goes into a battery that held $20$ kWh at $t=0$. Let $E(t)$ be the energy
+in the battery at time $t$. Write a formula for $E(t)$ using an integral. Then find $E'(2)$
+and estimate $E''(2)$, with units, saying which theorem you use. Is the battery charging
+faster or more slowly as the morning goes on?}
+
+\smallskip
+$E(t)=20+\int_0^tp(s)\,ds$. By the Second Fundamental Theorem $E'(t)=p(t)$, so
+$E'(2)=9$ kW, and $E''(2)=p'(2)\approx2.5$ kW per hour. Since $E''>0$, the battery is
+charging faster and faster.
+\end{enumerate}
+
+\newpage
+\prob{2. Derivatives: the definition and the rules}{}
+\begin{enumerate}
+\item {\color{gray!55!black}Let $f(x)=2x^2+x$. Use the limit definition of the derivative to compute $f'(1)$. Show
+the algebra, including the step where the $h$ cancels.}
+
+\smallskip
+\[f'(1)=\lim_{h\to0}\frac{2(1+h)^2+(1+h)-3}{h}=\lim_{h\to0}\frac{5h+2h^2}{h}
+=\lim_{h\to0}(5+2h)=5.\]
+\item {\color{gray!55!black}For each function, say in a few words how it is built, then differentiate it. You need
+not simplify.
+\begin{enumerate}
+\item $x^2e^{3x}$
+\item $\dfrac{x}{1+x^2}$
+\item $\cos(\ln x)$
+\end{enumerate}}
+
+\smallskip
+(i) A product, one factor of which is a composition: $2xe^{3x}+x^2\cdot3e^{3x}$.
+
+(ii) A quotient: $\dfrac{1\cdot(1+x^2)-x\cdot2x}{(1+x^2)^2}=\dfrac{1-x^2}{(1+x^2)^2}$.
+
+(iii) A composition, $\cos u$ with $u=\ln x$: $-\sin(\ln x)\cdot\dfrac1x$.
+\item {\color{gray!55!black}A classmate writes: ``The derivative of $\ln$ is one over, so
+$\frac{d}{dx}\ln(3x)=\frac1{3x}$.'' First explain, using a property of logarithms and no
+differentiation rules beyond $\frac{d}{dx}\ln x=\frac1x$, why this cannot be right. Then say what is wrong with the
+classmate's step and give the correct derivative.}
+
+\smallskip
+$\ln(3x)=\ln3+\ln x$: the graph of $\ln(3x)$ is the graph of $\ln x$ shifted up by the
+constant $\ln3$, so it has the same slope everywhere, namely $\frac1x$, not $\frac1{3x}$. The
+classmate differentiated the outside function and forgot the chain rule's second factor, the
+derivative of the inside: $\frac{d}{dx}\ln(3x)=\frac1{3x}\cdot3=\frac1x$.
+\end{enumerate}
+
+\newpage
+\prob{3. Two pens by a river}{}
+\begin{statement}
+A farmer has $240$ meters of fencing to build a rectangular enclosure against a straight
+river. No fence is needed along the river. The enclosure is split into two pens by one more
+length of fence running perpendicular to the river.
+\end{statement}
+\begin{enumerate}
+\item {\color{gray!55!black}Draw and label a picture. Write the total enclosed area as a function of one variable
+alone, and state the domain of that function.}
+
+\smallskip
+Let $x$ be the length, in meters, of each of the three pieces of fence perpendicular to
+the river (two ends and the divider), and $y$ the length of the side parallel to the river.
+The fence constraint is $3x+y=240$, so $y=240-3x$, and
+\[A(x)=xy=x(240-3x)\ \text{m}^2,\qquad 0\le x\le80,\]
+since both $x$ and $y=240-3x$ must be at least $0$.
+\item {\color{gray!55!black}Find the dimensions that enclose the largest total area, and that area. Justify that you
+have found the \emph{global} maximum on the domain, not just a critical number.}
+
+\smallskip
+$A'(x)=240-6x$, which is $0$ at $x=40$. On the closed interval $[0,80]$ the global maximum
+is at a critical number or an endpoint: $A(0)=0$, $A(80)=0$, $A(40)=40\cdot120=4800$. So the
+largest area is $4800$ m$^2$, with the three perpendicular pieces $40$ m each and the side
+parallel to the river $120$ m.
+\item {\color{gray!55!black}Suppose the farmer has $L$ meters of fence instead of $240$. Show that in the best design,
+exactly half the fence \emph{always} runs parallel to the river.}
+
+\smallskip
+Now $y=L-3x$ and $A=x(L-3x)$ on $[0,\frac L3]$, with $A'=L-6x=0$ at $x=\frac L6$ (the
+endpoints again give area $0$, so this is the maximum). Then $y=L-3\cdot\frac L6=\frac L2$:
+half the fence is the side parallel to the river, whatever $L$ is.
+\end{enumerate}
+
+\newpage
+\prob{4. From $f'$ to $f$}{}
+\begin{statement}
+The graph of the \emph{derivative} $f'$ of a function $f$ on $[0,8]$ is below; it is made
+of straight segments. You are also told that $f(0)=0$.
+\begin{center}
+\begin{tikzpicture}[x=1.05cm,y=0.65cm]
+  \gridxy{0}{8}{-3}{3}
+  \draw[->,thick] (-0.2,0) -- (8.5,0) node[right] {$x$};
+  \draw[->,thick] (0,-3.3) -- (0,3.5) node[above] {$y$};
+  \foreach \x in {1,...,8} \draw (\x,0.08) -- (\x,-0.08) node[below,font=\small] {\x};
+  \foreach \y in {-3,-2,-1,1,2,3} \draw (0.06,\y) -- (-0.06,\y) node[left,font=\small] {$\y$};
+  \draw[very thick, dark-red] (0,2) -- (2,-2) -- (6,2) -- (8,2);
+  \node[dark-red,font=\small] at (3.6,-1.4) {$y=f'(x)$};
+\end{tikzpicture}
+\end{center}
+
+\end{statement}
+\begin{enumerate}
+\item {\color{gray!55!black}Find the critical numbers of $f$ in $(0,8)$ and classify each as a local maximum, a
+local minimum, or neither. Justify each from the graph.}
+
+\smallskip
+$f'(x)=0$ at $x=1$ and $x=4$. At $x=1$, $f'$ changes from positive to negative: local
+maximum. At $x=4$, $f'$ changes from negative to positive: local minimum.
+\item {\color{gray!55!black}On which intervals is $f$ concave up, and on which concave down? Where are the
+inflection points of $f$?}
+
+\smallskip
+$f$ is concave down where $f'$ is decreasing, on $(0,2)$, and concave up where $f'$ is
+increasing, on $(2,6)$. On $(6,8)$, $f'$ is constant, so $f$ is a straight line there (slope
+$2$), neither concave up nor down. The only inflection point is at $x=2$, where the concavity
+changes from down to up.
+\item {\color{gray!55!black}Use the Fundamental Theorem of Calculus to find $f(1)$, $f(4)$ and $f(8)$. Then find the
+global maximum and global minimum values of $f$ on $[0,8]$.}
+
+\smallskip
+$f(b)-f(a)=\int_a^bf'(x)\,dx$. The signed areas are $\int_0^1f'=1$, $\int_1^2f'=-1$,
+$\int_2^4f'=-2$, $\int_4^6f'=2$, $\int_6^8f'=4$. So $f(1)=1$, $f(4)=1-1-2=-2$, and
+$f(8)=-2+2+4=4$. Candidates: $f(0)=0$, $f(1)=1$, $f(4)=-2$, $f(8)=4$. The global maximum is
+$4$, at the endpoint $x=8$ (not at the local maximum $x=1$); the global minimum is $-2$, at
+$x=4$.
+\item {\color{gray!55!black}Sketch the graph of $f$ on $[0,8]$. Mark the points you found in (c), and make the
+concavity visible.}
+
+\smallskip
+Through $(0,0)$, $(1,1)$, $(2,0)$, $(4,-2)$, $(6,0)$, $(8,4)$: concave down to $x=2$,
+concave up from $2$ to $6$, then a straight line of slope $2$.
+\begin{center}
+\begin{tikzpicture}[x=1.05cm,y=0.7cm]
+  \gridxy{0}{8}{-3}{4}
+  \draw[->,thick] (-0.2,0) -- (8.5,0) node[right] {$x$};
+  \draw[->,thick] (0,-3.3) -- (0,4.5) node[above] {$y$};
+  \foreach \x in {1,...,8} \draw (\x,0.08) -- (\x,-0.08) node[below,font=\small] {\x};
+  \foreach \y in {-3,-2,-1,1,2,3,4} \draw (0.06,\y) -- (-0.06,\y) node[left,font=\small] {$\y$};
+  \draw[very thick, blue-g, domain=0:2, samples=40] plot (\x,{2*\x-\x*\x});
+  \draw[very thick, blue-g, domain=2:6, samples=40] plot (\x,{\x*\x/2-4*\x+6});
+  \draw[very thick, blue-g] (6,0) -- (8,4);
+  \foreach \p in {(0,0),(1,1),(2,0),(4,-2),(6,0),(8,4)} \fill[blue-g] \p circle (2.2pt);
+  \node[blue-g,font=\small] at (5.3,-2.2) {$y=f(x)$};
+\end{tikzpicture}
+\end{center}
+
+\end{enumerate}
+
+\newpage
+\prob{5. Integrals}{}
+\begin{statement}
+Show the antiderivative or substitution you use. The reference sheet is the last page.
+\end{statement}
+\begin{enumerate}
+\item {\color{gray!55!black}$\displaystyle\int_1^e\Big(2x+\frac3x\Big)\,dx$}
+
+\smallskip
+An antiderivative is $F(x)=x^2+3\ln x$. So the integral is
+$F(e)-F(1)=(e^2+3)-(1+0)=e^2+2$.
+\item {\color{gray!55!black}$\displaystyle\int x^2(x^3+1)^4\,dx$. Check your answer by differentiating.}
+
+\smallskip
+Let $u=x^3+1$, so $du=3x^2\,dx$ and $x^2\,dx=\frac13du$. Then the integral is
+$\frac13\int u^4\,du=\frac{u^5}{15}+C=\frac{(x^3+1)^5}{15}+C$. Check:
+$\frac{d}{dx}\frac{(x^3+1)^5}{15}=\frac{5(x^3+1)^4\cdot3x^2}{15}=x^2(x^3+1)^4$.
+\item {\color{gray!55!black}$\displaystyle\frac{d}{dx}\int_1^{e^x}\ln(1+t^2)\,dt$. Say which theorem and which rule
+you use.}
+
+\smallskip
+This is $H(e^x)$ with $H(u)=\int_1^u\ln(1+t^2)\,dt$ and $H'(u)=\ln(1+u^2)$ by the Second
+Fundamental Theorem. By the chain rule the derivative is $\ln(1+e^{2x})\cdot e^x$.
+\item {\color{gray!55!black}A classmate writes: ``To compute $\int_0^{\pi/2}\sin x\cos x\,dx$, let $u=\sin x$, so
+$du=\cos x\,dx$. Then the integral is $\int_0^{\pi/2}u\,du=\frac{\pi^2}8$.'' Without
+computing the integral, explain why $\frac{\pi^2}8\approx1.23$ is too large. Then find the
+first wrong step and give the correct value.}
+
+\smallskip
+On $[0,\frac\pi2]$ the integrand is
+$\sin x\cos x=\frac12\sin2x\le\frac12$, and the integral is at most
+$\frac12\cdot\frac\pi2=\frac\pi4$. The classmate's answer is $\frac{\pi^2}8=\frac\pi4\cdot\frac\pi2$,
+which is larger than $\frac\pi4$ because $\frac\pi2>1$. The substitution is fine; the first wrong step is keeping
+the $x$-limits on a $u$-integral. When $x=0$, $u=0$; when $x=\frac\pi2$, $u=1$. So the
+integral is $\int_0^1u\,du=\frac12$.
+\end{enumerate}
+
+\newpage
+\prob{6. Slicing: area, volume, work}{}
+\begin{statement}
+Let $R$ be the region between the curves $y=\sqrt x$ and $y=x^2$, shaded below.
+\begin{center}
+\begin{tikzpicture}[x=3.6cm,y=3.0cm]
+  \fill[dark-red!15, domain=0:1, samples=60] plot (\x,{sqrt(\x)}) -- plot[domain=1:0, samples=60] (\x,{\x*\x}) -- cycle;
+  \draw[->,thick] (-0.2,0) -- (1.18,0) node[right] {$x$};
+  \draw[->,thick] (0,-0.2) -- (0,1.15) node[above] {$y$};
+  \foreach \x in {1} \draw (\x,0.06) -- (\x,-0.06) node[below,font=\small] {\x};
+  \foreach \y in {1} \draw (0.04,\y) -- (-0.04,\y) node[left,font=\small] {\y};
+  \draw[very thick, dark-red, domain=0:1.06, samples=60] plot (\x,{sqrt(\x)});
+  \node[dark-red,font=\small] at (0.3,0.78) {$y=\sqrt x$};
+  \draw[very thick, blue-g, domain=0:1.06, samples=60] plot (\x,{\x*\x});
+  \node[blue-g,font=\small] at (0.99,0.55) {$y=x^2$};
+  \node[font=\small] at (0.5,0.48) {$R$};
+\end{tikzpicture}
+\end{center}
+
+\end{statement}
+\begin{enumerate}
+\item {\color{gray!55!black}Find the two points where the curves meet. Then find the area of $R$: draw one thin
+strip, give its height and width, and write and evaluate the integral.}
+
+\smallskip
+$\sqrt x=x^2$ when $x=0$ or $x=1$: the points are $(0,0)$ and $(1,1)$. A vertical strip at
+$x$ has width $\Delta x$ and height $\sqrt x-x^2$. So
+\[\text{area}=\int_0^1(\sqrt x-x^2)\,dx=\Big[\frac23x^{3/2}-\frac{x^3}3\Big]_0^1=\frac23-\frac13=\frac13.\]
+\item {\color{gray!55!black}$R$ is rotated about the $x$-axis. Describe one slice of the resulting solid (its shape
+and its volume), then write and evaluate the integral for the volume.}
+
+\smallskip
+The strip sweeps out a washer with outer radius $\sqrt x$, inner radius $x^2$ and thickness
+$\Delta x$, of volume $\approx\pi\big((\sqrt x)^2-(x^2)^2\big)\Delta x$. So
+\[\text{volume}=\pi\int_0^1(x-x^4)\,dx=\pi\Big(\frac12-\frac15\Big)=\frac{3\pi}{10}.\]
+\item {\color{gray!55!black}A different situation. A tank in the shape of a rectangular box, with a $2$ m by $3$ m
+base and height $4$ m, is full of water (weight density $9800$ N/m$^3$). All the water is
+pumped out through a spout $2$ m \emph{above} the top of the tank. \textbf{Set up, but do not
+evaluate,} an integral for the work done. Say where each factor comes from, for a thin layer
+of water at height $y$ above the bottom.}
+
+\smallskip
+The layer at height $y$ ($0\le y\le4$) is a $2\times3$ slab of thickness $\Delta y$: volume
+$6\,\Delta y$ m$^3$, weight $9800\cdot6\,\Delta y$ N. It is lifted from height $y$ to height
+$4+2=6$, a distance $6-y$ m. So
+\[W=\int_0^4 9800\cdot6\,(6-y)\,dy\ \text{J}.\]
+(This is $940{,}800$ J.)
+\end{enumerate}
+
+\newpage
+\prob{7. Taylor polynomials}{}
+\begin{statement}
+Let $f(x)=\ln x$. You will estimate $\ln(1.3)$ by hand.
+\end{statement}
+\begin{enumerate}
+\item {\color{gray!55!black}Find the tangent line approximation $P_1(x)$ to $f$ at $a=1$, and use it to estimate
+$\ln(1.3)$. Is the estimate too large or too small? Say how you know.}
+
+\smallskip
+$f(1)=0$ and $f'(x)=\frac1x$, so $f'(1)=1$ and $P_1(x)=x-1$. Then $\ln(1.3)\approx0.3$.
+Since $f''(x)=-\frac1{x^2}<0$, the graph is concave down and lies below its tangent line, so
+$0.3$ is too large.
+\item {\color{gray!55!black}Find the degree-$2$ Taylor polynomial $P_2(x)$ of $f$ at $a=1$, and use it to estimate
+$\ln(1.3)$.}
+
+\smallskip
+$f''(1)=-1$, so $P_2(x)=(x-1)-\frac12(x-1)^2$, and
+$P_2(1.3)=0.3-\frac{0.09}2=0.3-0.045=0.255$.
+\item {\color{gray!55!black}Find the degree-$3$ Taylor polynomial $P_3(x)$ of $f$ at $a=1$, and use it to estimate
+$\ln(1.3)$. What part of your work from (b) could you reuse, and why?}
+
+\smallskip
+$f'''(x)=\frac2{x^3}$, so $f'''(1)=2$ and the new coefficient is $\frac2{3!}=\frac13$:
+\[P_3(x)=(x-1)-\frac12(x-1)^2+\frac13(x-1)^3.\]
+$P_3(1.3)=0.255+\frac{0.027}3=0.255+0.009=0.264$. All of $P_2$ is reused: $P_3$ must match
+the same value and first two derivatives at $a$, so its first three coefficients are the
+same, and raising the degree only adds one term. (In fact $\ln(1.3)=0.26236\ldots$)
+\item {\color{gray!55!black}Would $P_2$ (still centered at $a=1$) be a sensible way to estimate $\ln3$? Compute
+$P_2(3)$, and compare it with what you know about $\ln3$ from the fact that $3>e$.}
+
+\smallskip
+$P_2(3)=2-\frac{2^2}2=0$. But $3>e$ means $\ln3>\ln e=1$, so the estimate is off by more
+than $1$: useless. Taylor polynomials are built from information at the center $a$ alone,
+so they are to be trusted near $a$; $x=3$ is far from $a=1$, while $x=1.3$ is close.
+\end{enumerate}
+
+\end{document}

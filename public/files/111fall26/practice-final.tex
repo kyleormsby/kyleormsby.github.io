@@ -1,0 +1,244 @@
+\documentclass[11pt]{article}
+\usepackage{amssymb, amsmath, libertine, hyperref, xcolor, booktabs, enumitem, microtype}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{tikz}
+\newcommand{\gridxy}[4]{% xmin xmax ymin ymax -- gridlines exactly on the ticks
+  \foreach \gX in {#1,...,#2} \draw[gray!25] (\gX,#3) -- (\gX,#4);
+  \foreach \gY in {#3,...,#4} \draw[gray!25] (#1,\gY) -- (#2,\gY);}
+\definecolor{dark-red}{rgb}{0.4,0.15,0.15}
+\definecolor{blue-g}{rgb}{0.15,0.28,0.45}
+\hypersetup{colorlinks, linkcolor=dark-red, urlcolor=dark-red}
+\setlist[enumerate,2]{label=(\roman*), leftmargin=*, itemsep=2pt, topsep=2pt}
+\pagestyle{empty}
+\newcommand{\prob}[2]{\medskip\noindent\textbf{\large #1}\hfill\textit{#2}\par\smallskip}
+\setlist[enumerate,1]{label=(\alph*), leftmargin=*, itemsep=5pt, topsep=5pt}
+\usepackage{lastpage}
+\makeatletter\def\@oddfoot{\hfil{\small Practice final \,\textperiodcentered\, page \thepage\ of \pageref{LastPage}}\hfil}\def\@evenfoot{\@oddfoot}\makeatother
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Math 111: Calculus \quad Practice Final Exam}\\[4pt]
+{For the final exam, Wednesday, December 16, 1--3\textsc{p.m.} in Bio 19 (both sections)}
+\end{center}
+
+\medskip
+\noindent\textbf{What the final is like.} Seven problems in a two-hour period, closed-book
+and device-free. The exam is written to take about ninety minutes, so that you have time
+to think and to check your work. It is \textbf{cumulative} and covers the whole course:
+the derivative and what it means (Chapter~1), the rules (Chapter~2), using derivatives
+(Chapter~3), accumulation and the Fundamental Theorems (Chapters~4 and~5, including
+substitution), applications of the integral (\S6.1--\S6.4), and Taylor polynomials
+(\S8.1, \S8.2). The Lagrange error bound (\S8.6.3) is \emph{not} on the final. Each problem is marked holistically on the
+0--5 scale: a right answer with no reasoning is not a 5, and a wrong answer containing a
+real idea is not a 0. No calculator is needed, here or on the final: the arithmetic is
+light, and exact answers such as $\frac{7\pi}3$ or $2-\ln5$ should be left exact.
+
+\smallskip
+\noindent\textbf{How to use this.} Sit down with blank paper and two hours on a clock, book
+closed and phone in another room. The times in the margin add up to ninety minutes. This
+practice exam shows the format and the level; the final will not be the same seven problems
+with the numbers changed, so also revisit the three in-class exams, their practice exams,
+and the homework.
+
+\smallskip
+\noindent\textbf{Reference sheet.} The last page is a reference sheet of antiderivatives and
+integral rules. I am providing it: the same sheet will be the last page of the final, and
+you may use it there.
+
+\bigskip\hrule
+
+\prob{1. A solar array}{about 13 minutes}
+A solar array's power output $p(t)$, in kilowatts, is recorded every hour
+starting at 8\textsc{a.m.} ($t=0$):
+\smallskip
+\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+$t$ (hours) & 0 & 1 & 2 & 3 & 4\\
+$p(t)$ (kW) & 2 & 6 & 9 & 11 & 12\\
+\bottomrule
+\end{tabular}
+\end{center}
+\smallskip
+Assume $p$ is increasing and concave down on $[0,4]$. (Power is the rate at which energy
+is produced; a kilowatt sustained for an hour is one kilowatt-hour, kWh, of energy.)
+\begin{enumerate}
+\item Estimate $p'(2)$. State its units, and write one sentence saying what your estimate means.
+\item In a sentence, with units, say what $\int_0^4p(t)\,dt$ means. Compute $L_4$ and $R_4$.
+Which is an over-estimate and which an under-estimate, and why?
+\item Compute the trapezoid estimate $T_4$. Is it too large or too small? Explain with a
+picture of a single subinterval. Then give the narrowest interval you can that must contain
+$\int_0^4p(t)\,dt$.
+\item All the energy goes into a battery that held $20$ kWh at $t=0$. Let $E(t)$ be the energy
+in the battery at time $t$. Write a formula for $E(t)$ using an integral. Then find $E'(2)$
+and estimate $E''(2)$, with units, saying which theorem you use. Is the battery charging
+faster or more slowly as the morning goes on?
+\end{enumerate}
+\newpage
+
+\prob{2. Derivatives: the definition and the rules}{about 13 minutes}
+
+\begin{enumerate}
+\item Let $f(x)=2x^2+x$. Use the limit definition of the derivative to compute $f'(1)$. Show
+the algebra, including the step where the $h$ cancels.
+\item For each function, say in a few words how it is built, then differentiate it. You need
+not simplify.
+\begin{enumerate}
+\item $x^2e^{3x}$
+\item $\dfrac{x}{1+x^2}$
+\item $\cos(\ln x)$
+\end{enumerate}
+\item A classmate writes: ``The derivative of $\ln$ is one over, so
+$\frac{d}{dx}\ln(3x)=\frac1{3x}$.'' First explain, using a property of logarithms and no
+differentiation rules beyond $\frac{d}{dx}\ln x=\frac1x$, why this cannot be right. Then say what is wrong with the
+classmate's step and give the correct derivative.
+\end{enumerate}
+
+\prob{3. Two pens by a river}{about 13 minutes}
+A farmer has $240$ meters of fencing to build a rectangular enclosure against a straight
+river. No fence is needed along the river. The enclosure is split into two pens by one more
+length of fence running perpendicular to the river.
+\begin{enumerate}
+\item Draw and label a picture. Write the total enclosed area as a function of one variable
+alone, and state the domain of that function.
+\item Find the dimensions that enclose the largest total area, and that area. Justify that you
+have found the \emph{global} maximum on the domain, not just a critical number.
+\item Suppose the farmer has $L$ meters of fence instead of $240$. Show that in the best design,
+exactly half the fence \emph{always} runs parallel to the river.
+\end{enumerate}
+\newpage
+
+\prob{4. From $f'$ to $f$}{about 14 minutes}
+The graph of the \emph{derivative} $f'$ of a function $f$ on $[0,8]$ is below; it is made
+of straight segments. You are also told that $f(0)=0$.
+\begin{center}
+\begin{tikzpicture}[x=1.05cm,y=0.65cm]
+  \gridxy{0}{8}{-3}{3}
+  \draw[->,thick] (-0.2,0) -- (8.5,0) node[right] {$x$};
+  \draw[->,thick] (0,-3.3) -- (0,3.5) node[above] {$y$};
+  \foreach \x in {1,...,8} \draw (\x,0.08) -- (\x,-0.08) node[below,font=\small] {\x};
+  \foreach \y in {-3,-2,-1,1,2,3} \draw (0.06,\y) -- (-0.06,\y) node[left,font=\small] {$\y$};
+  \draw[very thick, dark-red] (0,2) -- (2,-2) -- (6,2) -- (8,2);
+  \node[dark-red,font=\small] at (3.6,-1.4) {$y=f'(x)$};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+\item Find the critical numbers of $f$ in $(0,8)$ and classify each as a local maximum, a
+local minimum, or neither. Justify each from the graph.
+\item On which intervals is $f$ concave up, and on which concave down? Where are the
+inflection points of $f$?
+\item Use the Fundamental Theorem of Calculus to find $f(1)$, $f(4)$ and $f(8)$. Then find the
+global maximum and global minimum values of $f$ on $[0,8]$.
+\item Sketch the graph of $f$ on $[0,8]$. Mark the points you found in (c), and make the
+concavity visible.
+\end{enumerate}
+
+\prob{5. Integrals}{about 12 minutes}
+Show the antiderivative or substitution you use. The reference sheet is the last page.
+\begin{enumerate}
+\item $\displaystyle\int_1^e\Big(2x+\frac3x\Big)\,dx$
+\item $\displaystyle\int x^2(x^3+1)^4\,dx$. Check your answer by differentiating.
+\item $\displaystyle\frac{d}{dx}\int_1^{e^x}\ln(1+t^2)\,dt$. Say which theorem and which rule
+you use.
+\item A classmate writes: ``To compute $\int_0^{\pi/2}\sin x\cos x\,dx$, let $u=\sin x$, so
+$du=\cos x\,dx$. Then the integral is $\int_0^{\pi/2}u\,du=\frac{\pi^2}8$.'' Without
+computing the integral, explain why $\frac{\pi^2}8\approx1.23$ is too large. Then find the
+first wrong step and give the correct value.
+\end{enumerate}
+\newpage
+
+\prob{6. Slicing: area, volume, work}{about 13 minutes}
+Let $R$ be the region between the curves $y=\sqrt x$ and $y=x^2$, shaded below.
+\begin{center}
+\begin{tikzpicture}[x=3.6cm,y=3.0cm]
+  \fill[dark-red!15, domain=0:1, samples=60] plot (\x,{sqrt(\x)}) -- plot[domain=1:0, samples=60] (\x,{\x*\x}) -- cycle;
+  \draw[->,thick] (-0.2,0) -- (1.18,0) node[right] {$x$};
+  \draw[->,thick] (0,-0.2) -- (0,1.15) node[above] {$y$};
+  \foreach \x in {1} \draw (\x,0.06) -- (\x,-0.06) node[below,font=\small] {\x};
+  \foreach \y in {1} \draw (0.04,\y) -- (-0.04,\y) node[left,font=\small] {\y};
+  \draw[very thick, dark-red, domain=0:1.06, samples=60] plot (\x,{sqrt(\x)});
+  \node[dark-red,font=\small] at (0.3,0.78) {$y=\sqrt x$};
+  \draw[very thick, blue-g, domain=0:1.06, samples=60] plot (\x,{\x*\x});
+  \node[blue-g,font=\small] at (0.99,0.55) {$y=x^2$};
+  \node[font=\small] at (0.5,0.48) {$R$};
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+\item Find the two points where the curves meet. Then find the area of $R$: draw one thin
+strip, give its height and width, and write and evaluate the integral.
+\item $R$ is rotated about the $x$-axis. Describe one slice of the resulting solid (its shape
+and its volume), then write and evaluate the integral for the volume.
+\item A different situation. A tank in the shape of a rectangular box, with a $2$ m by $3$ m
+base and height $4$ m, is full of water (weight density $9800$ N/m$^3$). All the water is
+pumped out through a spout $2$ m \emph{above} the top of the tank. \textbf{Set up, but do not
+evaluate,} an integral for the work done. Say where each factor comes from, for a thin layer
+of water at height $y$ above the bottom.
+\end{enumerate}
+
+\prob{7. Taylor polynomials}{about 12 minutes}
+Let $f(x)=\ln x$. You will estimate $\ln(1.3)$ by hand.
+\begin{enumerate}
+\item Find the tangent line approximation $P_1(x)$ to $f$ at $a=1$, and use it to estimate
+$\ln(1.3)$. Is the estimate too large or too small? Say how you know.
+\item Find the degree-$2$ Taylor polynomial $P_2(x)$ of $f$ at $a=1$, and use it to estimate
+$\ln(1.3)$.
+\item Find the degree-$3$ Taylor polynomial $P_3(x)$ of $f$ at $a=1$, and use it to estimate
+$\ln(1.3)$. What part of your work from (b) could you reuse, and why?
+\item Would $P_2$ (still centered at $a=1$) be a sensible way to estimate $\ln3$? Compute
+$P_2(3)$, and compare it with what you know about $\ln3$ from the fact that $3>e$.
+\end{enumerate}
+
+\newpage
+\begin{center}
+{\Large\bfseries Reference sheet: antiderivatives and integrals}\\[4pt]
+\fcolorbox{dark-red}{white}{\parbox{0.9\textwidth}{\centering\small
+\textbf{Provided by your instructor for the final.} It is attached to the exam, and you may use anything on it.\\
+You do not need to memorize what is here; you do need to know when and why to use it.}}
+\end{center}
+
+\noindent\textbf{Basic antiderivatives.} Each line is a derivative fact read backwards.
+Check any antiderivative by differentiating it.
+
+\smallskip
+\begin{center}
+\renewcommand{\arraystretch}{1.95}
+\begin{tabular}{@{}l@{\qquad}l@{\qquad}l@{}}
+\toprule
+\textbf{derivative fact} & \textbf{antiderivative} & \textbf{note}\\
+\midrule
+$\dfrac{d}{dx}\dfrac{x^{n+1}}{n+1}=x^n$ & $\displaystyle\int x^n\,dx=\frac{x^{n+1}}{n+1}+C$ & $n\neq-1$\\
+$\dfrac{d}{dx}\ln|x|=\dfrac1x$ & $\displaystyle\int\frac1x\,dx=\ln|x|+C$ & the $n=-1$ case\\
+$\dfrac{d}{dx}e^x=e^x$ & $\displaystyle\int e^x\,dx=e^x+C$ & \\
+$\dfrac{d}{dx}a^x=a^x\ln a$ & $\displaystyle\int a^x\,dx=\frac{a^x}{\ln a}+C$ & $a>0$, $a\neq1$\\
+$\dfrac{d}{dx}(-\cos x)=\sin x$ & $\displaystyle\int\sin x\,dx=-\cos x+C$ & \\
+$\dfrac{d}{dx}\sin x=\cos x$ & $\displaystyle\int\cos x\,dx=\sin x+C$ & \\
+$\dfrac{d}{dx}\tan x=\sec^2x$ & $\displaystyle\int\sec^2x\,dx=\tan x+C$ & \\
+$\dfrac{d}{dx}\sec x=\sec x\tan x$ & $\displaystyle\int\sec x\tan x\,dx=\sec x+C$ & \\
+$\dfrac{d}{dx}\arctan x=\dfrac1{1+x^2}$ & $\displaystyle\int\frac1{1+x^2}\,dx=\arctan x+C$ & \\
+$\dfrac{d}{dx}\arcsin x=\dfrac1{\sqrt{1-x^2}}$ & $\displaystyle\int\frac1{\sqrt{1-x^2}}\,dx=\arcsin x+C$ & $-1<x<1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\smallskip
+{\small\noindent\textbf{Rules.}
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt,topsep=2pt]
+\item \emph{Sums and constant multiples:} $\int\big(f(x)+g(x)\big)\,dx=\int f(x)\,dx+\int g(x)\,dx$ and $\int k\,f(x)\,dx=k\int f(x)\,dx$.
+\item \emph{Fundamental Theorem of Calculus:} if $f$ is continuous on $[a,b]$ and $F'=f$ there, then $\int_a^bf(x)\,dx=F(b)-F(a)$.
+\item \emph{Second Fundamental Theorem:} if $f$ is continuous, then $\dfrac{d}{dx}\displaystyle\int_a^xf(t)\,dt=f(x)$.
+\item \emph{Substitution} (the chain rule backwards): $\int f\big(g(x)\big)\,g'(x)\,dx=F\big(g(x)\big)+C$ where $F'=f$.
+\end{itemize}
+
+\noindent\textbf{Fine print.}
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt,topsep=2pt]
+\item ``$+C$'' means one constant on each interval of the domain: $\tan x+C$ may use a different $C$ on each branch.
+\item The FTC needs $f$ continuous on \emph{all} of $[a,b]$. It says nothing about $\int_{-1}^1\frac1{x^2}\,dx$, for example.
+\item Some continuous functions have no antiderivative built from the functions above, for example $e^{-x^2}$, $\sin(x^2)$ and $\sqrt{1+x^3}$. Their integrals still exist; estimate them numerically, or work with $\int_a^xf(t)\,dt$ directly.
+\end{itemize}
+}
+
+\end{document}
