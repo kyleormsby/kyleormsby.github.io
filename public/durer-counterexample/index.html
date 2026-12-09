@@ -408,13 +408,14 @@ function aboutText(){ const tet=M.caps.length===4;
   const shadeP= exag>1.5 ? `The shape is to scale, but the shading is not: the true facet tilts are far too small to see, so the lighting exaggerates them (here about ${exag<1e6? Math.round(exag).toLocaleString('en-US')+'-fold' : '10'+sup(Math.round(Math.log10(exag)))+'-fold'}) to let the facets be told apart.` : 'Shape and shading are both to scale.';
   return M.about+`<p>Positions, the unfolding and the overlaps are computed from the exact rational coordinates in big-integer arithmetic, so you can zoom as far as you like. ${shadeP}</p>
   <p>The cut tree: ${tet?'the three tetrahedron edges at one corner, plus the same forest on each face':'two of the three rim edges, plus a forest on each cap'}. ${M.cutNote} Open <i>Cut forest</i> to try your own; the faces that end up overlapping are shaded there. Red rings mark where faces land on top of each other. The overlaps are small, so use <i>Fly to overlap</i>.</p>
-  <p>Drag to turn, pinch or scroll to zoom, two fingers (or shift-drag) to pan.</p>`+M.source; }
+  <p>Drag to turn, pinch or scroll to zoom, two fingers (or shift-drag) to pan.</p>
+  <p>Flat drawings of the default unfoldings of the first two polyhedra, as SVG files: <a href="https://e-infinity.space/viz/durer-nets/">e-infinity.space/viz/durer-nets</a>.</p>`+M.source; }
 function loadModel(idx){ M=MODELS[idx]; E=makeEngine(M); SF=M.F; NF=SF.length; PARS=M.presets[0].pars.map(p=>p.slice()); curT=0; kExp=0; $('ks').value=0; kLabel();
   $('model').value=idx; $('srow').hidden=!M.squeeze; $('sub').textContent=M.sub;
   const ps=$('preset'); ps.length=0; M.presets.forEach((p,i)=>ps.add(new Option(p.name,i))); ps.add(new Option('Your own forest','custom'));
   const tabs=$('tabs'); tabs.innerHTML=''; tabs.hidden=M.tmpl.length<2;
   M.tmpl.forEach((t,i)=>{ const b=document.createElement('button'); b.textContent=t.label||('cap '+(i+1)); b.onclick=()=>{ curT=i; editorSetup(); drawEditor(); }; tabs.appendChild(b); });
-  size3(); startWorker(); editorSetup(); restart(0); drawEditor(); $('about').innerHTML=aboutText(); }
+  size3(); startWorker(); editorSetup(); restart(0); drawEditor(); $('about').innerHTML=aboutText(); for(const a of $('about').querySelectorAll('a')){ a.target='_blank'; a.rel='noopener'; } }
 MODELS.forEach((m,i)=>$('model').add(new Option(m.label,i)));
 $('model').onchange=()=>loadModel(+$('model').value);
 

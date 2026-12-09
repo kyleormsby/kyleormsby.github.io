@@ -1,0 +1,198 @@
+---
+import Base from '../../layouts/Base.astro';
+
+/**
+ * /viz/durer-nets/ — flat drawings (SVG) of one edge unfolding each of two of
+ * Erik Demaine's ununfoldable convex polyhedra, linked from the About panel of
+ * /durer-counterexample/. Not a gallery entry.
+ *
+ * The SVG files live in public/durer-counterexample/nets/. They were written
+ * by the demo's exact-arithmetic unfolding engine; the numbers quoted below
+ * (sizes, counts) come from that run, so regenerate both together.
+ */
+const REPO = 'https://github.com/edemaine/ununfoldable-convex';
+const COMMIT = 'a5c5464dcdaa908c6030629a8cee6452c900f7f4';
+const json = (stem: string) => `${REPO}/blob/${COMMIT}/examples/champions/${stem}.json`;
+
+const nets = [
+  {
+    id: 'd220',
+    name: '220 vertices',
+    what: 'A regular tetrahedron with a shallow 54-vertex dome on each face: 220 vertices, 436 triangles.',
+    file: '/durer-counterexample/nets/demaine-220-net.svg',
+    detail: '/durer-counterexample/nets/demaine-220-net-detail.svg',
+    w: 212.77, h: 187.45,
+    cuts: 219, folds: 435,
+    overlap: 'Each overlap is a sliver a little under a millimetre long.',
+    window: '3 mm',
+    stem: 'polyhedron_220v_436f_r13_ns8_maxfmin_zm040_certified',
+  },
+  {
+    id: 'd196',
+    name: '196 vertices',
+    what: 'A regular tetrahedron with a tall 48-vertex dome on each face: 196 vertices, 388 triangles.',
+    file: '/durer-counterexample/nets/demaine-196-net.svg',
+    detail: '/durer-counterexample/nets/demaine-196-net-detail.svg',
+    w: 268.08, h: 227.55,
+    cuts: 195, folds: 387,
+    overlap: 'Each overlap is a triangle less than a tenth of a millimetre across.',
+    window: '0.3 mm',
+    stem: 'polyhedron_196v_ns7_r12_sub200_zm2360_certified',
+  },
+];
+---
+
+<Base
+  title="Unfoldings of Demaine's polyhedra · Kyle Ormsby"
+  description="SVG drawings of edge unfoldings of two of Erik Demaine's convex polyhedra that are claimed to have no net: each is cut open and laid flat, and overlaps itself in four small places."
+  wide
+>
+  <div style="max-width:var(--measure)">
+    <p class="label">visualizations · polyhedra</p>
+    <h1 style="margin-top:var(--s3)">Two unfoldings that overlap</h1>
+    <p class="lede dim" style="margin-top:var(--s4)">
+      Two of Erik Demaine’s convex polyhedra with no net, each cut along
+      edges and laid flat anyway. The red circles mark where the paper lands
+      on itself.
+    </p>
+  </div>
+
+  <div class="prose-col" style="margin-top:var(--s6)">
+    <p>
+      A <i>net</i> of a convex polyhedron is what you get by cutting along
+      some of its edges and unfolding the surface flat, in one piece, with no
+      two faces overlapping. Dürer’s conjecture said every convex polyhedron
+      has one. In November 2026 Robert Barish announced a counterexample with
+      276 vertices, and Erik Demaine then found simpler ones. The two drawn
+      here are the first two in the{' '}
+      <a href="/durer-counterexample/">interactive demo</a>, where you can
+      turn them over, choose your own cuts, and fly in to the overlaps.
+    </p>
+    <p>
+      So these are not nets. Each drawing is one edge unfolding, cut along
+      the three tetrahedron edges at one corner and along a forest on each
+      face that a computer search chose to leave as few overlaps as it could:
+      a single pair of overlapping faces on each dome, four in all. If the
+      claim is right, every other choice of cuts overlaps somewhere too.
+    </p>
+  </div>
+
+  {nets.map((n) => (
+    <section class="net">
+      <h2>{n.name}</h2>
+      <p class="dim what">{n.what}</p>
+      <div class="pair">
+        <figure>
+          <a class="sheet" href={n.file}>
+            <img src={n.file} alt={`Edge unfolding of Demaine's polyhedron with ${n.name}`} width={Math.round(n.w * 4)} height={Math.round(n.h * 4)} />
+          </a>
+          <figcaption class="label">
+            the whole unfolding · <a href={n.file} download>download svg</a>
+          </figcaption>
+        </figure>
+        <figure>
+          <a class="sheet" href={n.detail}>
+            <img src={n.detail} alt="One of the four overlaps, magnified" width="800" height="496" loading="lazy" />
+          </a>
+          <figcaption class="label">
+            one overlap, in a window {n.window} wide · <a href={n.detail} download>download svg</a>
+          </figcaption>
+        </figure>
+      </div>
+      <p class="net-facts">
+        {n.w.toFixed(1)} × {n.h.toFixed(1)} mm with the tetrahedron’s edge at 100 mm;{' '}
+        {n.cuts} cut edges, {n.folds} folds. {n.overlap}{' '}
+        <a href={`/durer-counterexample/?model=${n.id}`}>Open it in the demo</a>, or see{' '}
+        <a href={json(n.stem)}>Demaine’s coordinates</a>.
+      </p>
+    </section>
+  ))}
+
+  <div class="prose-col" style="margin-top:var(--s7)">
+    <h2>Reading the files</h2>
+    <p>
+      Black is the outline, one closed path that runs along each cut edge
+      twice. Grey lines are folds; you are looking at the outside of the
+      surface, so every fold is a mountain fold. Red is where two faces
+      overlap, with a circle around each place because the overlaps
+      themselves are too small to see at this size. The three kinds of line
+      sit in groups named <code>cut</code>, <code>folds</code> and{' '}
+      <code>overlaps</code>, and the strokes are hairlines that stay thin
+      however far you zoom, so the best way to look is to open a file on its
+      own and zoom in.
+    </p>
+    <p>
+      The positions were computed in exact integer arithmetic from Demaine’s
+      rational coordinates and only rounded, to a millionth of a millimetre,
+      when written out. The scale is arbitrary: the smallest features of
+      both polyhedra are under a tenth of a millimetre at this size,
+      so a paper model would need to be very much larger.
+    </p>
+
+    <h2>Sources</h2>
+    <p>
+      Both polyhedra are Erik Demaine’s, and anything built on these drawings
+      should cite his work:
+    </p>
+    <p class="cite">
+      Erik D. Demaine,{' '}
+      <a href={REPO}><i>Ununfoldable Convex Polyhedra: More Counterexamples to Dürer’s Conjecture</i></a>,
+      GitHub repository <code>edemaine/ununfoldable-convex</code>, December 2026.{' '}
+      <a href="https://edemaine.github.io/ununfoldable-convex/">Web page</a> ·{' '}
+      <a href="https://edemaine.github.io/ununfoldable-convex/viewer/">3D viewer</a>.
+    </p>
+    <p>
+      The coordinates are from the files{' '}
+      <a href={json(nets[0].stem)}><code>{nets[0].stem}.json</code></a> and{' '}
+      <a href={json(nets[1].stem)}><code>{nets[1].stem}.json</code></a>{' '}
+      at commit <a href={`${REPO}/tree/${COMMIT}`}><code>{COMMIT.slice(0, 7)}</code></a>.
+      The repository reports Lean 4 proofs that neither polyhedron has a
+      net; those proofs were not re-run for this page. It also has
+      3D-printable meshes of both.
+    </p>
+    <p>Demaine’s examples build on the first counterexample:</p>
+    <p class="cite">
+      Robert D. Barish, <i>Counterexamples to Dürer’s Conjecture and Its Flat Variants</i>,{' '}
+      <a href="https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-27-000021&version=2">Palomar Registry PALOMAR-2026-11-27-000021</a>{' '}
+      (version 2), 27 November 2026. Lean 4 development:{' '}
+      <a href="https://github.com/RBarish-UTokyo/Durer-Counterexample-Lean4"><code>RBarish-UTokyo/Durer-Counterexample-Lean4</code></a>.
+    </p>
+    <p>
+      Takumi Shiota and Tonan Kamata independently constructed other small
+      examples:{' '}
+      <a href="https://github.com/ShiotaTakumi/ConvexUnunfoldablePolyhedra"><code>ShiotaTakumi/ConvexUnunfoldablePolyhedra</code></a>.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .prose-col { max-width: var(--measure); }
+  .prose-col p + p { margin-top: var(--s4); }
+  .prose-col h2 { margin-top: var(--s6); margin-bottom: var(--s3); }
+  .prose-col code, .net-facts code { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+  .cite { padding-left: var(--s5); border-left: 2px solid var(--rule); }
+
+  .net { margin-top: var(--s7); }
+  .net .what { margin-top: var(--s2); max-width: var(--measure); }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--s5);
+    align-items: start;
+    margin-top: var(--s4);
+  }
+  @media (max-width: 46rem) { .pair { grid-template-columns: 1fr; } }
+  .pair figure { margin: 0; }
+  /* The drawings are black line on nothing, so they get a sheet of white
+     in both colour schemes. */
+  .sheet {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: var(--s3);
+  }
+  .sheet img { display: block; width: 100%; height: auto; }
+  .pair figcaption { margin-top: var(--s2); text-transform: none; }
+  .net-facts { margin-top: var(--s4); max-width: var(--measure); }
+</style>
