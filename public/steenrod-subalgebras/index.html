@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The subalgebras A(1), A(2), A(3) of the Steenrod algebra</title>
+<meta name="description" content="Cell diagrams of the subalgebras A(1), A(2), A(3) of the mod 2 Steenrod algebra in the style of André Henriques's drawing of A(2): Sq1 a segment, Sq2 a curve, Sq4 a bracket. Highlight the copies of A(1) and A(2), the exterior algebra on the Milnor primitives, or the submodule a cell generates.">
+<link rel="stylesheet" href="/vendor/fonts/fonts.css">
+<style>
+  :root{
+    --paper:#f4efe5; --ink:#17140f; --muted:#6d6457; --panel:rgba(244,239,229,.9); --line:rgba(23,20,15,.15);
+    --accent:#a2462a; --dim:rgba(23,20,15,.16); --faint:rgba(23,20,15,.07);
+    --c0:#a2462a; --c1:#2f5f9c; --c2:#a47a12; --c3:#2f7d5b; --c4:#7a4f9a; --c5:#1d7c8c; --c6:#bd4f76; --c7:#5d6b2f;
+    --serif:'Newsreader',Georgia,serif; --mono:'Spline Sans Mono',ui-monospace,Menlo,monospace;
+    --math:'STIX Two Text','Newsreader',Georgia,serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#14120f; --ink:#ebe4d6; --muted:#9a9184; --panel:rgba(20,18,15,.9); --line:rgba(235,228,214,.17);
+      --accent:#e08a62; --dim:rgba(235,228,214,.15); --faint:rgba(235,228,214,.07);
+      --c0:#e08a62; --c1:#7fa8de; --c2:#e0b858; --c3:#6cc192; --c4:#b996dc; --c5:#5fc3d0; --c6:#e889ab; --c7:#aebf6a; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:15px/1.45 var(--serif);overflow:hidden}
+  #map{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #map.dragging{cursor:grabbing}
+  #map .h{fill:none;stroke:var(--paper);stroke-width:var(--hw)}
+  #map .l{fill:none;stroke:var(--ink);stroke-width:var(--lw)}
+  #map .l.on{stroke-width:calc(var(--lw) * 1.7)}
+  #map .l.k3{stroke-dasharray:var(--dash)}
+  #map.hl .l{stroke:var(--dim)}
+  #map.hl .l.on{stroke:var(--c,var(--accent))}
+  #map .off{display:none}
+  #map .dot{fill:var(--ink)}
+  #map .lab{fill:var(--ink);font-family:var(--math);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round}
+  #map .lab .i{font-style:italic}
+  #map .sum{fill:none;stroke:var(--ink)}
+  #map.hl .dot,#map.hl .sum{fill:var(--dim);stroke:var(--dim)}
+  #map.hl .lab{fill:var(--muted)}
+  #map .mk{fill:var(--accent)}
+  #map .mksum{fill:none;stroke:var(--accent)}
+  #map .mklab{fill:var(--accent);font-family:var(--math);paint-order:stroke;stroke:var(--paper);stroke-linejoin:round}
+  #map .ring{fill:none;stroke:var(--accent)}
+  #map .sel{fill:var(--c,var(--accent))}
+  #panel{position:fixed;left:14px;top:14px;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;background:var(--panel);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+  #panel h1{font-size:19px;margin:0 0 2px;font-weight:500;letter-spacing:-.005em;line-height:1.2;padding-right:22px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 8px}
+  .row{display:flex;align-items:center;gap:5px;margin:7px 0;flex-wrap:wrap}
+  .row>.lbl{font-family:var(--mono);font-size:11px;color:var(--muted);width:66px;flex:none;text-transform:lowercase}
+  button{font-family:var(--mono);font-size:12px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer;line-height:1.35}
+  button:hover:not(:disabled){border-color:var(--ink)}
+  button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  button:disabled{opacity:.35;cursor:default}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button sup{font-size:.72em;line-height:0}
+  .glyph{width:14px;height:14px;vertical-align:-3px;margin-left:3px}
+  .glyph path{fill:none;stroke:currentColor;stroke-width:1.4}
+  #step{display:none;align-items:center;gap:5px;margin:-2px 0 6px 71px;font-family:var(--mono);font-size:12px}
+  #step.show{display:flex}
+  #step span{min-width:6.5em;text-align:center}
+  #read{font-size:13.5px;line-height:1.5;margin:8px 0 2px;border-top:1px solid var(--line);padding-top:7px;min-height:3.1em}
+  #read .nm{font-family:var(--math);font-size:15px}
+  #read .ml{font-family:var(--mono);font-size:11.5px;color:var(--muted);word-break:break-word}
+  #read .hint{color:var(--muted)}
+  #read .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 6px;vertical-align:-1px}
+  details{margin-top:8px}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px;user-select:none}
+  details p{margin:6px 0;font-size:13.5px}
+  #minbtn{position:absolute;right:10px;top:9px;border:0;padding:0 4px;color:var(--muted);font-size:15px}
+  #panel.min .hideable{display:none}
+  .m{font-family:var(--math);font-style:italic}
+  #zoom{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:5px}
+  #zoom button{background:var(--panel);backdrop-filter:blur(6px);font-size:14px;padding:4px 10px}
+  @media (max-width:760px){ #panel{left:8px;top:8px;width:calc(100vw - 16px);padding:9px 11px 8px;max-height:52dvh} }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="map" role="img" aria-label="Cell diagram of the chosen subalgebra A(n)"><g id="vp"><g id="edges"></g><g id="marks"></g><g id="over"></g></g></svg>
+<div id="panel">
+  <button id="minbtn" title="collapse panel" aria-label="collapse panel">–</button>
+  <h1>The subalgebras <span class="m">A</span>(<i>n</i>) of the Steenrod algebra</h1>
+  <div class="sub">after André Henriques's drawing of <span class="m">A</span>(2)</div>
+  <div class="hideable">
+    <div class="row"><span class="lbl">algebra</span>
+      <button data-n="1">A(1)</button><button data-n="2">A(2)</button><button data-n="3">A(3)</button></div>
+    <div class="row" id="showrow"><span class="lbl">show</span>
+      <button data-k="0" aria-pressed="true">Sq<sup>1</sup><svg class="glyph" viewBox="0 0 14 14"><path d="M7,2V12"/></svg></button>
+      <button data-k="1" aria-pressed="true">Sq<sup>2</sup><svg class="glyph" viewBox="0 0 14 14"><path d="M9,13C4,10 4,4 9,1"/></svg></button>
+      <button data-k="2" aria-pressed="true">Sq<sup>4</sup><svg class="glyph" viewBox="0 0 14 14"><path d="M11,13L8,11H4V3H8L11,1"/></svg></button>
+      <button data-k="3" aria-pressed="true">Sq<sup>8</sup><svg class="glyph" viewBox="0 0 14 14"><path d="M11,13L8,11H4V3H8L11,1" stroke-dasharray="3 1.5 1 1.5"/></svg></button>
+      <button id="labBtn" aria-pressed="true">Sq<sup>i</sup></button></div>
+    <div class="row" id="hlrow"><span class="lbl">highlight</span>
+      <button data-hl="none" aria-pressed="true">none</button>
+      <button data-hl="ext">E(<i>n</i>)</button>
+      <button data-hl="a1">copies of A(1)</button>
+      <button data-hl="a2">copies of A(2)</button></div>
+    <div id="step"><button id="prev" aria-label="previous copy">◀</button><span id="stepLab"></span><button id="next" aria-label="next copy">▶</button></div>
+    <div id="read" role="status"></div>
+    <details><summary>About</summary>
+      <p><span class="m">A</span>(<i>n</i>) is the subalgebra of the mod 2 Steenrod algebra generated by Sq<sup>1</sup>, Sq<sup>2</sup>, …, Sq<sup>2<sup><i>n</i></sup></sup>. It has dimension 2<sup>(<i>n</i>+1)(<i>n</i>+2)/2</sup>: 8, 64, 1024. Each dot or junction is a basis element, placed by degree (upward). Following Henriques, Sq<sup>1</sup> is a short segment, Sq<sup>2</sup> a curve, Sq<sup>4</sup> a square bracket and Sq<sup>8</sup> a dash-dot bracket, each running from <i>x</i> to every basis element in Sq<sup>2<sup><i>k</i></sup></sup><i>x</i>; a line passing behind another is broken. Only 1 and the Sq<sup><i>i</i></sup> are marked, with a dotted line joining the summands when Sq<sup><i>i</i></sup> is a sum.</p>
+      <p>The basis is built in layers. <span class="m">A</span>(1) has the words 1, Sq<sup>1</sup>, Sq<sup>2</sup>, Sq<sup>1</sup>Sq<sup>2</sup>, Sq<sup>2</sup>Sq<sup>1</sup>, Sq<sup>2</sup>Sq<sup>2</sup>, Sq<sup>2</sup>Sq<sup>1</sup>Sq<sup>2</sup>, Sq<sup>2</sup>Sq<sup>2</sup>Sq<sup>2</sup>. <span class="m">A</span>(2) is a free <span class="m">A</span>(1)-module on eight generators <i>g</i><sub><i>d</i></sub> lifting the Milnor elements Sq(4<i>a</i>, 2<i>b</i>, <i>c</i>), and <span class="m">A</span>(3) is a free <span class="m">A</span>(2)-module on sixteen <i>h</i><sub><i>d</i></sub> lifting Sq(8<i>a</i>, 4<i>b</i>, 2<i>c</i>, <i>d</i>); the subscript is the degree. A cell is word · <i>g</i> · <i>h</i>, so every copy of <span class="m">A</span>(1) carries the <span class="m">A</span>(1) picture and every copy of <span class="m">A</span>(2) the <span class="m">A</span>(2) picture. The lifts were chosen by search to use few brackets.</p>
+      <p><b>E(<i>n</i>)</b> marks the exterior subalgebra on the Milnor primitives <i>Q</i><sub>0</sub> = Sq<sup>1</sup>, <i>Q</i><sub>1</sub>, …, <i>Q</i><sub><i>n</i></sub>, whose elements are sums of cells. <b>Click a cell</b> to light up the submodule <span class="m">A</span>(<i>n</i>)·<i>x</i> it generates. Drag to pan, scroll or pinch to zoom.</p>
+      <p>Computed with Milnor's product formula; every Adem relation used to check it holds on all 1024 cells of <span class="m">A</span>(3).</p>
+    </details>
+  </div>
+</div>
+<div id="zoom"><button id="zin" aria-label="zoom in">+</button><button id="zout" aria-label="zoom out">−</button><button id="fit">fit</button></div>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const map = $('#map'), vp = $('#vp'), gE = $('#edges'), gM = $('#marks'), gO = $('#over');
+const STY = {1: {line: 1.3, halo: 6, dot: 3.2, font: 17, dash: '6 2.5 1.5 2.5'},
+             2: {line: 1.1, halo: 5, dot: 3, font: 14, dash: '6 2.5 1.5 2.5'},
+             3: {line: 0.5, halo: 2.4, dot: 2.2, font: 10, dash: '3.5 1.5 1 1.5'}};
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹', SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const cache = {};
+let D = null, n = 2, view = {s: 1, tx: 0, ty: 0}, show = [true, true, true, true], labels = true;
+let hl = 'none', copy = 0, selected = -1, lineEls = [], haloEls = [], outE = [], byRow = {};
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+async function load(k) {
+  if (!cache[k]) { const r = await fetch(`A${k}.json`); cache[k] = await r.json(); }
+  return cache[k];
+}
+
+function draw() {
+  const S = STY[n];
+  gE.replaceChildren(); gM.replaceChildren(); gO.replaceChildren();
+  map.style.setProperty('--dash', S.dash);
+  lineEls = []; haloEls = []; outE = D.nodes.map(() => []);
+  const frag = document.createDocumentFragment();
+  D.paths.forEach(([a, b, k, d, len], i) => {
+    const g = Math.max(S.halo * 0.9, 2.5);
+    let h = null;
+    if (len > 2 * g + 1) h = el('path', {d, class: `h k${k}`}, frag);
+    const l = el('path', {d, class: `l k${k}`}, frag);
+    lineEls.push(l); haloEls.push(h); outE[a].push(i);
+  });
+  gE.appendChild(frag);
+  widthF = 0; widths();
+  byRow = {};
+  D.nodes.forEach((v, i) => (byRow[v[2]] ||= []).push(i));
+  drawMarks(gM, D.sq.map(([i, vs]) => [i === 0 ? '1' : null, i, vs]), 'dot', 'sum', 'lab');
+  applyShow(); applyHL(); readout();
+}
+
+function labelSpan(t, i, S) {
+  if (i === null || i === undefined) { t.textContent = ''; return; }
+  const a = el('tspan', {class: 'i'}, t); a.textContent = 'Sq';
+  const b = el('tspan', {'font-size': (S.font * 0.7).toFixed(1), dy: (-S.font * 0.4).toFixed(1)}, t); b.textContent = i;
+}
+// marks: [[text or null, sq index, node list]]
+function drawMarks(g, marks, dotC, sumC, labC) {
+  const S = STY[n];
+  for (const [txt, i, vs] of marks) {
+    const pts = vs.map(v => D.nodes[v]).sort((p, q) => p[0] - q[0]);
+    if (pts.length > 1) el('path', {class: sumC, d: 'M' + pts.map(p => `${p[0]},${p[1]}`).join('L'), 'stroke-width': S.line * 1.2, 'stroke-dasharray': `1 ${(S.line * 3).toFixed(1)}`}, g);
+    for (const p of pts) el('circle', {class: dotC, cx: p[0], cy: p[1], r: S.dot}, g);
+    const many = pts.length > 1, p0 = pts[0], p1 = pts[pts.length - 1];
+    const t = el('text', {class: labC, 'font-size': S.font, 'stroke-width': Math.max(2, S.font / 4),
+      x: many ? (p0[0] + p1[0]) / 2 : p0[0] + S.dot + 3, y: many ? (p0[1] + p1[1]) / 2 - 0.35 * S.font : p0[1] - S.dot - 2,
+      'text-anchor': many ? 'middle' : 'start'}, g);
+    if (txt !== null) t.textContent = txt; else labelSpan(t, i, S);
+  }
+}
+
+function applyShow() {
+  D.paths.forEach(([a, b, k], i) => {
+    const off = !show[k];
+    lineEls[i].classList.toggle('off', off);
+    if (haloEls[i]) haloEls[i].classList.toggle('off', off);
+  });
+  gM.classList.toggle('off', !labels);
+  document.querySelectorAll('#showrow [data-k]').forEach(b => { b.hidden = +b.dataset.k > n; });
+}
+
+function copyColor(e) { return `var(--c${e % 8})`; }
+function applyHL() {
+  gO.replaceChildren();
+  const S = STY[n];
+  const on = hl !== 'none' || selected >= 0;
+  map.classList.toggle('hl', on);
+  for (const l of lineEls) { l.classList.remove('on'); l.style.removeProperty('--c'); }
+  $('#step').classList.toggle('show', hl === 'a2' && n === 3 && selected < 0);
+  if (selected >= 0) { submodule(selected); return; }
+  if (hl === 'a1') {
+    D.paths.forEach(([a, b, k], i) => {
+      const A = D.nodes[a], B = D.nodes[b];
+      if (k <= 1 && A[5] === B[5] && A[6] === B[6]) { const l = lineEls[i]; l.classList.add('on'); l.style.setProperty('--c', copyColor(A[5])); }
+    });
+  } else if (hl === 'a2') {
+    D.paths.forEach(([a, b, k], i) => {
+      const A = D.nodes[a], B = D.nodes[b];
+      if (k <= 2 && A[6] === copy && B[6] === copy) lineEls[i].classList.add('on');
+    });
+    $('#stepLab').textContent = copy === 0 ? 'A(2) itself' : `A(2)·h${sub(D.hdeg[copy])}`;
+  } else if (hl === 'ext') {
+    drawMarks(gO, D.ext.map(([lab, vs]) => [lab, null, vs]), 'mk', 'mksum', 'mklab');
+  }
+  readout();
+}
+const sup = s => String(s).split('').map(c => SUPS[c]).join('');
+const sub = s => String(s).split('').map(c => SUBS[c]).join('');
+
+// the submodule A(n)·x: span of x under Sq^{2^k}, over F_2, as bitsets on cells
+function submodule(x) {
+  const N = D.nodes.length, W = Math.ceil(N / 32);
+  const unit = i => { const v = new Uint32Array(W); v[i >> 5] |= 1 << (i & 31); return v; };
+  const act = (v, k) => {
+    const w = new Uint32Array(W);
+    for (let i = 0; i < N; i++) if (v[i >> 5] >>> (i & 31) & 1)
+      for (const e of outE[i]) if (D.paths[e][2] === k) { const j = D.paths[e][1]; w[j >> 5] ^= 1 << (j & 31); }
+    return w;
+  };
+  const piv = new Map(), basis = [], supp = new Uint32Array(W);
+  const reduce = v => {
+    for (;;) {
+      let top = -1;
+      for (let w = W - 1; w >= 0 && top < 0; w--) if (v[w]) top = w * 32 + 31 - Math.clz32(v[w]);
+      if (top < 0) return null;
+      const p = piv.get(top);
+      if (!p) { piv.set(top, v); return v; }
+      for (let w = 0; w < W; w++) v[w] ^= p[w];
+    }
+  };
+  const queue = [unit(x)];
+  while (queue.length) {
+    const v = queue.pop(), r = reduce(v.slice());
+    if (!r) continue;
+    basis.push(v);
+    for (let w = 0; w < W; w++) supp[w] |= v[w];
+    for (let k = 0; k <= n; k++) { const y = act(v, k); if (y.some(z => z)) queue.push(y); }
+  }
+  const inS = i => supp[i >> 5] >>> (i & 31) & 1;
+  const S = STY[n];
+  D.paths.forEach(([a, b, k], i) => {
+    if (inS(a) && inS(b)) lineEls[i].classList.add('on');
+  });
+  let cnt = 0;
+  for (let i = 0; i < N; i++) if (inS(i)) { cnt++; el('circle', {class: 'sel', cx: D.nodes[i][0], cy: D.nodes[i][1], r: S.dot * 1.1}, gO); }
+  const p = D.nodes[x];
+  el('circle', {class: 'ring', cx: p[0], cy: p[1], r: S.dot * 2.2, 'stroke-width': S.line * 1.5}, gO);
+  readout(`<div><span class="nm">${p[3]}</span> &nbsp;<span class="hint">degree ${p[2]}</span></div>` +
+    `<div class="ml">${p[4]}</div>` +
+    `<div>generates a submodule of dimension <b>${basis.length}</b>, supported on ${cnt} cell${cnt === 1 ? '' : 's'}. <span class="hint">Click empty space to clear.</span></div>`);
+}
+
+function readout(html) {
+  const r = $('#read');
+  if (html) { r.innerHTML = html; return; }
+  const ec = D.paths.reduce((c, p) => (c[p[2]]++, c), [0, 0, 0, 0]);
+  const names = ['Sq¹', 'Sq²', 'Sq⁴', 'Sq⁸'];
+  let s = `<div><span class="nm">A(${n})</span>: dimension ${D.nodes.length}, degrees 0–${D.top}; ` +
+    ec.slice(0, n + 1).map((c, k) => `${c} ${names[k]}`).join(', ') + ' edges.</div>';
+  if (hl === 'a1') s += `<div>Each copy of A(1) in its own colour, by its generator: ` +
+    D.gdeg.map((d, e) => `<span class="sw" style="background:${copyColor(e)}"></span>${d ? 'g' + sub(d) : '1'}`).join('') + '</div>';
+  else if (hl === 'a2') s += `<div>The copy ${copy ? 'A(2)·h' + sub(D.hdeg[copy]) : 'A(2) ⊂ A(3)'}: its Sq¹, Sq², Sq⁴ edges. Step through all 16 with ◀ ▶.</div>`;
+  else if (hl === 'ext') s += `<div>E(${n}) = Λ(${Array.from({length: n + 1}, (_, j) => 'Q' + sub(j)).join(', ')}), dimension ${2 ** (n + 1)}; each Q<sub>I</sub> marked where it sits.</div>`;
+  else s += '<div class="hint">Hover a cell for its name; click it for the submodule it generates.</div>';
+  r.innerHTML = s;
+}
+
+// ---- view: pan, zoom, fit
+function setView() {
+  vp.setAttribute('transform', `translate(${view.tx},${view.ty}) scale(${view.s})`);
+  clearTimeout(wt); wt = setTimeout(widths, 120);
+}
+// keep lines at least ~0.7 screen px when zoomed out: widen lines and halos together,
+// and re-trim the halos so they still stop short of the cells
+let widthF = 0, wt;
+function widths() {
+  if (!D) return;
+  const S = STY[n], f = Math.max(1, 0.7 / (S.line * view.s));
+  if (Math.abs(f - widthF) < 0.05 * f) return;
+  widthF = f;
+  map.style.setProperty('--lw', S.line * f);
+  map.style.setProperty('--hw', S.halo * f);
+  const g = Math.max(S.halo * 0.9, 2.5) * f;
+  D.paths.forEach(([a, b, k, d, len], i) => {
+    const h = haloEls[i];
+    if (!h) return;
+    if (len > 2 * g + 1) { h.style.display = ''; h.setAttribute('stroke-dasharray', `0 ${g.toFixed(1)} ${(len - 2 * g).toFixed(1)} ${(g + 50).toFixed(1)}`); }
+    else h.style.display = 'none';
+  });
+}
+function fit() {
+  // fit the drawing beside the panel or below it, whichever leaves it larger
+  const w = innerWidth, h = innerHeight, P = $('#panel').getBoundingClientRect(), m = 10;
+  const boxes = [[P.right + m, m, w - m, h - m], [m, P.bottom + m, w - m, h - m]];
+  let best = null;
+  for (const [x0, y0, x1, y1] of boxes) {
+    const s = Math.min((x1 - x0) / D.W, (y1 - y0) / D.H);
+    if (s > 0 && (!best || s > best.s)) best = {s, tx: x0 + (x1 - x0 - D.W * s) / 2, ty: y0 + (y1 - y0 - D.H * s) / 2};
+  }
+  view = best || {s: Math.min(w / D.W, h / D.H), tx: 0, ty: 0};
+  setView();
+}
+function zoomAt(f, cx, cy) {
+  const s = Math.max(0.05, Math.min(40, view.s * f)); f = s / view.s;
+  view.tx = cx - (cx - view.tx) * f; view.ty = cy - (cy - view.ty) * f; view.s = s; setView();
+}
+map.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), e.clientX, e.clientY); }, {passive: false});
+const ptrs = new Map(); let drag = null, pinch = null;
+map.addEventListener('pointerdown', e => {
+  map.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 1) drag = {x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false};
+  else if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; pinch = {d: Math.hypot(p[0] - q[0], p[1] - q[1]), s: view.s}; drag = null; }
+});
+map.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch && ptrs.size === 2) {
+    const [p, q] = [...ptrs.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    zoomAt(pinch.s * d / pinch.d / view.s, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); return;
+  }
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 4) { drag.moved = true; map.classList.add('dragging'); }
+    if (drag.moved) { view.tx = drag.tx + dx; view.ty = drag.ty + dy; setView(); }
+    return;
+  }
+  hover(e.clientX, e.clientY);
+});
+map.addEventListener('pointerup', e => {
+  ptrs.delete(e.pointerId); map.classList.remove('dragging');
+  if (ptrs.size < 2) pinch = null;
+  if (drag && !drag.moved) { const i = nearest(e.clientX, e.clientY); selected = i; applyHL(); }
+  drag = null;
+});
+function nearest(cx, cy) {
+  const x = (cx - view.tx) / view.s, y = (cy - view.ty) / view.s;
+  const r = Math.max(14 / view.s, STY[n].dot * 2);
+  let best = -1, bd = r;
+  for (const row in byRow) for (const i of byRow[row]) {
+    const p = D.nodes[i], d = Math.hypot(p[0] - x, p[1] - y);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+let hovered = -1;
+function hover(cx, cy) {
+  if (selected >= 0) return;
+  const i = nearest(cx, cy);
+  if (i === hovered) return;
+  hovered = i;
+  const old = gO.querySelector('.ring.hov'); if (old) old.remove();
+  if (i < 0) { readout(); return; }
+  const p = D.nodes[i], S = STY[n];
+  el('circle', {class: 'ring hov', cx: p[0], cy: p[1], r: S.dot * 2.2, 'stroke-width': S.line * 1.5}, gO);
+  readout(`<div><span class="nm">${p[3]}</span> &nbsp;<span class="hint">degree ${p[2]}</span></div><div class="ml">${p[4]}</div>`);
+}
+map.addEventListener('pointerleave', () => { if (selected < 0) { hovered = -1; const o = gO.querySelector('.ring.hov'); if (o) o.remove(); readout(); } });
+
+// ---- controls
+async function setN(k) {
+  n = k; selected = -1; hovered = -1; copy = 0;
+  document.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n));
+  $('#read').innerHTML = '<span class="hint">loading…</span>';
+  D = await load(n);
+  if (hl === 'a1' && n < 2 || hl === 'a2' && n < 3) setHL('none', false);
+  document.querySelector('[data-hl=a1]').disabled = n < 2;
+  document.querySelector('[data-hl=a2]').disabled = n < 3;
+  draw(); fit();
+  history.replaceState(null, '', `#A${n}`);
+}
+function setHL(h, apply = true) {
+  hl = h; selected = -1;
+  document.querySelectorAll('[data-hl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hl === hl));
+  if (apply) applyHL();
+}
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => setN(+b.dataset.n));
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+  const k = +b.dataset.k; show[k] = !show[k]; b.setAttribute('aria-pressed', show[k]); applyShow();
+});
+$('#labBtn').onclick = () => { labels = !labels; $('#labBtn').setAttribute('aria-pressed', labels); applyShow(); };
+document.querySelectorAll('[data-hl]').forEach(b => b.onclick = () => setHL(b.dataset.hl));
+$('#prev').onclick = () => { copy = (copy + 15) % 16; applyHL(); };
+$('#next').onclick = () => { copy = (copy + 1) % 16; applyHL(); };
+$('#fit').onclick = fit;
+$('#zin').onclick = () => zoomAt(1.4, innerWidth / 2, innerHeight / 2);
+$('#zout').onclick = () => zoomAt(1 / 1.4, innerWidth / 2, innerHeight / 2);
+$('#minbtn').onclick = () => { const p = $('#panel'); p.classList.toggle('min'); $('#minbtn').textContent = p.classList.contains('min') ? '+' : '–'; fit(); };
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input')) return;
+  if (e.key === 'Escape') { selected = -1; applyHL(); }
+  if (e.key === '1' || e.key === '2' || e.key === '3') setN(+e.key);
+  if (hl === 'a2' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { copy = (copy + (e.key === 'ArrowRight' ? 1 : 15)) % 16; applyHL(); }
+});
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(fit, 120); });
+const m = location.hash.match(/A([123])/);
+setN(m ? +m[1] : 2);
+</script>
+</body>
+</html>

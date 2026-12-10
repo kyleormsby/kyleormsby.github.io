@@ -279,5 +279,9 @@
     "scale": 1,
     "click": "#unfoldBtn",
     "wait": 6000
+  },
+  "steenrod-subalgebras": {
+    "click": "#minbtn",
+    "wait": 2500
   }
 }
