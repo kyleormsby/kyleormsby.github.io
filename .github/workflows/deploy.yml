@@ -38,3 +38,6 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          # Pages can take >10 min (the default) to process the ~720 MB artifact
+          timeout: 1800000
