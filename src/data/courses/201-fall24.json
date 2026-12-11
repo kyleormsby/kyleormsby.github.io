@@ -4,13 +4,13 @@
   "title": "linear algebra",
   "term": "fall 2024",
   "schedule": "201-fall24.csv",
-  "filesBase": "/files/201/",
+  "filesBase": "/course-archive/201/",
   "current": false,
   "blurb": "Linear systems, vector spaces, bases and dimension, and the maps between them.",
   "facts": [
     {
       "label": "syllabus",
-      "value": "[Syllabus](/files/201/201F02_syllabus.pdf)"
+      "value": "[Syllabus](/course-archive/201/201F02_syllabus.pdf)"
     },
     {
       "label": "meetings",

@@ -13,6 +13,9 @@
 #                                                 site so the problems can be
 #                                                 reused — the course page links
 #                                                 to /unavailable/ instead)
+#               201, 411, 111fall24               (495 MB of lecture notes; moved to
+#                                                 the course-archive repo, served at
+#                                                 /course-archive/<course>/)
 #   compressed  PDFs over 5 MB, ghostscript /ebook
 #   verbatim    everything else
 #
@@ -46,6 +49,7 @@ find "$SRC" -type f \
   ! -path "$SRC/113spring26/*-group.pdf" ! -path "$SRC/113spring26/*-group-sol.pdf" \
   ! -path "$SRC/113spring26/*-hw.pdf" ! -path "$SRC/113spring26/*-hw.tex" \
   ! -path "$SRC/113spring26/*_practice.pdf" \
+  ! -path "$SRC/201/*" ! -path "$SRC/411/*" ! -path "$SRC/111fall24/*" \
   -printf '%s\t%P\n' | sort -k1 -rn > "$LOG/manifest.tsv"
 
 echo "$(wc -l < "$LOG/manifest.tsv") files to place"

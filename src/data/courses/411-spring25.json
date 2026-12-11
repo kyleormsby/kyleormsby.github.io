@@ -4,13 +4,13 @@
   "title": "topics in advanced analysis",
   "term": "spring 2025",
   "schedule": "411-spring25.csv",
-  "filesBase": "/files/411/",
+  "filesBase": "/course-archive/411/",
   "current": false,
   "blurb": "Fourier series and Hilbert spaces, with side trips to Weyl equidistribution and values of the Riemann zeta function.",
   "facts": [
     {
       "label": "syllabus",
-      "value": "[Syllabus](/files/411/411syllabus.pdf)"
+      "value": "[Syllabus](/course-archive/411/411syllabus.pdf)"
     },
     {
       "label": "meetings",
