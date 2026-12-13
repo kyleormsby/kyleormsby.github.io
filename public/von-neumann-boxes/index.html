@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The von Neumann integers, in cardboard</title>
+<style>
+  /* Layout: full-bleed 3D canvas; notes top-left, controls along the bottom. */
+  :root {
+    --paper: #f4efe5;
+    --panel: rgba(244,239,229,.9);
+    --ink: #17140f;
+    --faint: #cfc6b4;
+    --mid: #756c5c;
+    --accent: #a2462a;
+    --rowhi: rgba(162,70,42,.16);
+    --serif: Georgia, 'Times New Roman', serif;
+    --mono: Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --paper: #17150f; --panel: rgba(23,21,15,.88); --ink: #ece6da; --faint: #4a443a; --mid: #a49b8a;
+    --accent: #e08a62; --rowhi: rgba(224,138,98,.22); color-scheme: dark; } }
+
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
+  body { font-family: var(--serif); color: var(--ink); }
+  canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+
+  #hud { position: absolute; top: 12px; left: 14px; max-width: 31em;
+         background: var(--panel); padding: 7px 11px 8px 11px; border-radius: 6px; }
+  #hud h1 { font-size: 15px; font-weight: normal; font-style: italic; margin: 0 0 3px 0; letter-spacing: .02em; }
+  #hud .sub { font-size: 12.5px; color: var(--mid); line-height: 1.45; }
+  #hud .sub b { color: var(--ink); font-weight: normal; }
+  #eq { margin-top: 6px; font-size: 13.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  #eq .n { font-size: 17px; }
+  #eq .cnt { color: var(--mid); font-size: 12.5px; }
+  #braces { font-family: var(--mono); font-size: 11.5px; line-height: 1.55; margin-top: 2px; word-break: break-all;
+            max-height: 7.8em; overflow-y: auto; cursor: default; }
+  #braces span.hi { background: var(--rowhi); border-radius: 2px; }
+  #braces .note { font-family: var(--serif); color: var(--mid); font-size: 12px; word-break: normal; }
+  #legend { margin-top: 4px; font-size: 12px; line-height: 1.7; color: var(--mid); font-variant-numeric: tabular-nums; }
+  #legend .chip { display: inline-block; white-space: nowrap; margin-right: 7px; color: var(--ink); }
+  #legend .chip i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; }
+  #legend .chip span { color: var(--mid); }
+  #tip { position: absolute; display: none; pointer-events: none; background: var(--panel); border: 1px solid var(--faint); border-radius: 4px;
+         padding: 0 6px; font-family: var(--mono); font-size: 11.5px; line-height: 1.7; white-space: nowrap; }
+  #read { margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: var(--mid); min-height: 2.9em; }
+  #read b { color: var(--ink); font-weight: normal; }
+  #read .k { color: var(--accent); font-size: 14px; }
+  #hud details { margin-top: 5px; font-size: 12.5px; line-height: 1.5; max-height: 46vh; overflow-y: auto; }
+  #hud summary { cursor: pointer; color: var(--mid); outline: none; }
+  #hud summary:focus-visible { outline: 1px dotted var(--mid); }
+  #hud details p { margin: 5px 0; }
+  #hud details .src { color: var(--mid); }
+  .m { font-family: 'Times New Roman', Georgia, serif; font-style: italic; }
+
+  #controls { position: absolute; left: 14px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+              background: var(--panel); padding: 7px 10px; border-radius: 6px; font-size: 12.5px; max-width: calc(100vw - 28px); box-sizing: border-box; }
+  #controls label { display: inline-flex; align-items: center; gap: 5px; color: var(--mid); white-space: nowrap; }
+  #controls input[type=range] { width: 110px; accent-color: var(--accent); }
+  #controls button {
+    font: inherit; font-size: 12.5px; background: transparent; color: var(--ink); border: 1px solid var(--faint);
+    border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+  #controls button:hover { border-color: var(--mid); }
+  #controls button:disabled { color: var(--faint); cursor: default; border-color: var(--faint); }
+  #controls button:focus-visible, #controls input:focus-visible { outline: 1px dotted var(--ink); outline-offset: 1px; }
+  #controls button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  #controls .seg { display: inline-flex; }
+  #controls .seg button { border-radius: 0; margin-left: -1px; min-width: 2.6em; }
+  #controls .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+  #controls .seg button:last-child { border-radius: 0 4px 4px 0; }
+  #controls .sep { width: 1px; height: 18px; background: var(--faint); }
+  #controls .nv { color: var(--ink); min-width: 1.4em; display: inline-block; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 760px) {
+    #hud { max-width: calc(100vw - 28px); box-sizing: border-box; }
+    #hud details { display: none; }
+    #hud .sub { font-size: 11.5px; line-height: 1.35; }
+    #braces { max-height: 4.7em; }
+    #read, #legend { font-size: 11.5px; min-height: 0; }
+    #controls input[type=range] { width: 84px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <h1>The von Neumann integers, in cardboard</h1>
+  <div class="sub">
+    <b>0</b> is an empty box. Every other number is a box holding one of each smaller number:
+    <b><span class="m">n</span> = {0, 1, …, <span class="m">n</span> − 1}</b>.
+    Hover a box to see which number it is; double-click one to fly to it.
+  </div>
+  <div id="eq"></div>
+  <div id="braces"></div>
+  <div id="legend"></div>
+  <div id="read"></div>
+  <details>
+    <summary>what is this?</summary>
+    <p><b>The definition.</b> Von Neumann (1923) builds the natural numbers out of nothing but sets:
+      0 = ∅ and <span class="m">n</span> + 1 = <span class="m">n</span> ∪ {<span class="m">n</span>}. Each number is then the set of all smaller
+      numbers, it has exactly <span class="m">n</span> elements, and
+      <span class="m">k</span> &lt; <span class="m">n</span> ⇔ <span class="m">k</span> ∈ <span class="m">n</span> ⇔ <span class="m">k</span> ⊊ <span class="m">n</span>.</p>
+    <p><b>The boxes.</b> A set is a box and its elements are the things lying loose on its floor, so box <span class="m">n</span> has
+      <span class="m">n</span> things loose in it, one of each smaller size. Counting every box at every depth, <span class="m">n</span> is made of
+      2<sup><span class="m">n</span></sup> boxes, since <span class="m">B</span>(<span class="m">n</span>) = 1 + <span class="m">B</span>(0) + … + <span class="m">B</span>(<span class="m">n</span> − 1),
+      and for <span class="m">k</span> &lt; <span class="m">n</span> the number <span class="m">k</span> turns up 2<sup><span class="m">n</span> − 1 − <span class="m">k</span></sup> times.</p>
+    <p><b>The successor.</b> Press + to see <span class="m">n</span> ∪ {<span class="m">n</span>}: a second copy of what is loose in <span class="m">n</span> is lifted out
+      and set down beside it, and a new carton folds up around both. The floor plan is drawn that way throughout, so the loose things next to the largest
+      box always repeat, in the same arrangement, what is inside it.</p>
+    <p><b>Subsets.</b> A box inside <span class="m">n</span> is reached by a chain
+      <span class="m">n</span> ∋ <span class="m">a</span><sub>1</sub> ∋ <span class="m">a</span><sub>2</sub> ∋ … ∋ <span class="m">a<sub>j</sub></span>,
+      and a descending chain of numbers below <span class="m">n</span> is a <span class="m">j</span>-element subset of <span class="m">n</span>.
+      So the 2<sup><span class="m">n</span></sup> boxes are the subsets of <span class="m">n</span>: the outermost box is ∅, a box's own number is the least
+      element of its subset, and there are C(<span class="m">n</span>, <span class="m">j</span>) boxes at depth <span class="m">j</span> (paint by depth).
+      The 2<sup><span class="m">n</span> − 1 − <span class="m">k</span></sup> copies of <span class="m">k</span> are the subsets whose least element is <span class="m">k</span>.</p>
+    <p><b>Pouring.</b> Press U to pour out the loose boxes. A copy of what is in each one is lifted out, smallest box first, and every piece comes
+      down on an equal box that was already loose. That is transitivity: an element of an element of <span class="m">n</span> is an element of
+      <span class="m">n</span>. Every loose box receives something except <span class="m">n</span> − 1, so the union is
+      ⋃<span class="m">n</span> = <span class="m">n</span> − 1.</p>
+    <p><b>What cardboard gets wrong.</b> In set theory the 0 inside 1 and the 0 inside 2 are the same set. A cardboard box can only be in one place,
+      so for <span class="m">n</span> ≥ 1 the picture needs 2<sup><span class="m">n</span> − 1</sup> separate empty boxes where there is a single ∅.</p>
+    <p><b>The cartons.</b> Each box is a regular slotted carton with four flaps half as deep as its short side, so any of them could be shut.
+      A packed box has its flaps folded back against its sides; the outermost box stands open, and C closes it. A closed
+      <span class="m">n</span> is a single labelled box, which is how a set is usually handled.
+      The sizes are whatever the packing forces. Each floor plan is the previous one doubled along its short side, so with board of no thickness
+      the short side would grow by √2 per step; with real board and a little clearance it grows by about 1.5, and the footprint stays near 1 : 1.4.</p>
+    <p><b>Not drawn.</b> Zermelo (1908) used 0 = ∅ and <span class="m">n</span> + 1 = {<span class="m">n</span>} instead, which would be
+      <span class="m">n</span> + 1 boxes nested like dolls. And ω = {0, 1, 2, …} would need a carton with no largest box in it.</p>
+    <p class="src">J. von Neumann, <i>Zur Einführung der transfiniten Zahlen</i>, Acta Litt. Sci. Szeged 1 (1923), 199–208.
+      E. Zermelo, <i>Untersuchungen über die Grundlagen der Mengenlehre I</i>, Math. Ann. 65 (1908), 261–281.</p>
+    <p class="src">Drag to turn, shift-drag or two fingers to pan, wheel or pinch to zoom. Keys: → or space for the successor, ← for the predecessor,
+      a digit to jump, C close, U pour out, N paint, R whole view.</p>
+  </details>
+</div>
+
+<div id="tip"></div>
+
+<div id="controls">
+  <span class="seg">
+    <button id="pred" title="predecessor (←)">−</button>
+    <button id="succ" title="successor n ∪ {n} (→ or space)">+</button>
+  </span>
+  <label><span class="m">n</span> <input id="nr" type="range" min="0" max="10" step="1" value="4" aria-label="n"> <span class="nv" id="nv">4</span></label>
+  <span class="sep"></span>
+  <button id="close" title="close or open every box (C)">close boxes</button>
+  <button id="pour" title="pour out the loose boxes: the union ⋃n (U)">pour out</button>
+  <button id="paint" title="colour the boxes by number, or by depth (N)">paint: plain</button>
+  <button id="home" title="see the whole box (R, or double-click the background)">whole view</button>
+</div>
+
+<script src="/vendor/three/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp01 = t => t < 0 ? 0 : t > 1 ? 1 : t;
+const ease = t => t * t * (3 - 2 * t);                       // smoothstep
+const ease5 = t => t * t * t * (t * (6 * t - 15) + 10);      // smootherstep
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---------- the mathematics ----------
+// von Neumann: 0 = ∅,  n+1 = n ∪ {n},  so n = {0, 1, …, n−1}.
+// As cardboard: box k holds, loose on its floor, one box j for each j < k. Counting every depth,
+//   B(k) = 1 + Σ_{j<k} B(j) = 2^k   boxes,   and j occurs 2^(k−1−j) times in k (j < k).
+//
+// Floor plan. Write C_k for the arrangement of the loose contents of box k. The successor rule
+// k = (k−1) ∪ {k−1} is used literally:
+//     C_k = (a translate of C_{k−1})  ⊔  (box k−1, which itself contains C_{k−1}),
+// the translate being by D_k along the shorter side e_k of box k−1. So each plan is the last one
+// doubled along its short side, and the footprints stay near 1 : √2.
+//
+// Cartons. Regular slotted cartons: board thickness t, wall height H (measured from the outer
+// bottom; the two long walls are t taller so the major flaps close over the minor ones), and
+// four flaps of depth f = (short side)/2, so that the major flaps meet when shut. Flap angles are
+// measured from the closed position: the outermost carton stands open at OPEN, and every packed
+// carton has its flaps folded right back against its outer walls (TUCK), which needs H ≥ f.
+const NMAX = 10;
+const OPEN = 135 * Math.PI / 180, TUCK = 268 * Math.PI / 180;
+const SPLAY = Math.sin(1.5 * Math.PI - TUCK);   // sideways reach of a tucked flap, per unit depth
+const T0 = 0.03, HC = 0.56;                     // board thickness and height, relative to the short side
+
+function buildDims() {
+  const d = [];
+  const fin = (o, inner) => {                   // thickness, flaps, reach from the footprint
+    o.f = 0.4975 * Math.min(o.X, o.Y);
+    o.reach = SPLAY * o.f + o.t;                // how far a tucked flap stands off the outer wall
+    return o;
+  };
+  { const t = T0; d[0] = fin({ X: Math.SQRT2, Y: 1, H: HC, t, kids: [], e: -1, D: 0 }); }
+  for (let k = 1; k <= NMAX; k++) {
+    const p = d[k - 1], kids = [];
+    let lo = [0, 0], hi = [p.X, p.Y], e = -1, D = 0;
+    if (k >= 2) {
+      e = p.X <= p.Y ? 0 : 1;
+      const q = d[k - 2];
+      // extent of C_{k−1} along e, in box k−1's frame
+      let cmin = Infinity, cmax = -Infinity;
+      for (let j = 0; j < k - 1; j++) {
+        const a = e === 0 ? p.kids[j].x : p.kids[j].y, len = e === 0 ? d[j].X : d[j].Y;
+        cmin = Math.min(cmin, a); cmax = Math.max(cmax, a + len);
+      }
+      const gap = p.reach + q.reach + 0.03 * Math.min(p.X, p.Y);
+      D = cmax + gap;
+      for (let j = 0; j < k - 1; j++) kids[j] = { x: p.kids[j].x - (e === 0 ? D : 0), y: p.kids[j].y - (e === 1 ? D : 0) };
+      lo[e] = cmin - D;
+    }
+    kids[k - 1] = { x: 0, y: 0 };
+    const cw = Math.min(hi[0] - lo[0], hi[1] - lo[1]);
+    const t = T0 * Math.sqrt(cw), pad = p.reach + 0.03 * Math.min(p.X, p.Y), o = pad + t;
+    for (const c of kids) { c.x += o - lo[0]; c.y += o - lo[1]; }
+    const X = hi[0] - lo[0] + 2 * o, Y = hi[1] - lo[1] + 2 * o;
+    const H = Math.max(HC * Math.min(X, Y), t + p.H + 2 * p.t + 0.05);   // room for a shut box k−1 under the lid
+    d[k] = fin({ X, Y, H, t, kids, e, D });
+  }
+  return d;
+}
+const dims = buildDims();
+
+// The boxes of the picture for M, in depth-first order with children in increasing order,
+// which is also the order of the braces in the expanded set.
+//   loose: inside one of the loose top-level boxes j < M−1 (the copy of C_{M−1}).
+//   key:   equal for a loose box and its twin inside box M−1 (used for the tint).
+//   depth, mask: the chain M ∋ a₁ ∋ … ∋ a_j leading to the box, as the subset {a₁, …, a_j} of M
+//          (bit a is set). The box's own number is the least element, the 2^M boxes are all the
+//          subsets of M, and C(M, j) of them lie at depth j.
+//   top:   the number of the loose box of M that the box lies in or is (−1 for M itself).
+const boxes = [];
+function enumerate(M) {
+  boxes.length = 0;
+  const walk = (k, x, y, z, parent, loose, key, depth, mask, top) => {
+    const id = boxes.length, d = dims[k];
+    boxes.push({ k, x, y, z, parent, loose, key, depth, mask, top });
+    for (let j = 0; j < k; j++) {
+      const c = d.kids[j];
+      walk(j, x + c.x, y + c.y, z + d.t, id, loose || (id === 0 && j < k - 1),
+           id === 0 && j === k - 1 ? key : (Math.imul(key ^ (j + 1), 0x9E3779B1) >>> 0),
+           depth + 1, mask | 1 << j, id === 0 ? j : top);
+    }
+  };
+  walk(M, 0, 0, 0, -1, false, 0x1234567, 0, 0, -1);
+  S.inner = boxes.findIndex(b => b.parent === 0 && b.k === M - 1);   // the box being wrapped by the step
+}
+const subsetOf = b => { const a = []; for (let j = 0; j < NMAX; j++) if (b.mask >> j & 1) a.push(j); return a; };
+const binom = (n, j) => { let c = 1; for (let i = 0; i < j; i++) c = c * (n - i) / (i + 1); return Math.round(c); };
+function braceHTML(M) {                          // spans carry the box ids of enumerate(M)
+  let id = 0;
+  const rec = k => {
+    const me = id++;
+    if (k === 0) return '<span data-b="' + me + '">∅</span>';
+    const parts = [];
+    for (let j = 0; j < k; j++) parts.push(rec(j));
+    return '<span data-b="' + me + '">{' + parts.join(',<wbr>') + '}</span>';
+  };
+  return rec(M);
+}
+
+// ---------- state ----------
+const S = {
+  M: 4,            // the picture is of box M …
+  tau: 1,          // … with the successor step (M−1 → M) carried out to this fraction
+  dir: 0,          // +1 / −1 while a step is running
+  paused: false,
+  queued: 0,       // step (±1) or 'pour' requested while the outer box was still opening
+  closeC: 0, closeTarget: 0,   // 0 = all open, 1 = all closed
+  paint: 0,        // 0 plain, 1 by number, 2 by depth
+  pour: null,      // { t, T } in seconds while the loose boxes are being poured out
+  poured: false,   // afterwards, until cleared
+  hov: -1,
+  inner: -1, stage: 0,
+};
+const cam = { tx: 0, ty: 0, tz: 0, az: -2.05, el: 0.93, dist: 10 };
+let camAnim = null, dirty = true, sceneR = 4;
+
+// ---------- three.js scene ----------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+camera.up.set(0, 0, 1);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cdb8, 0.8));
+const SUN = new THREE.Vector3(-0.55, -0.38, 1).normalize();
+const sun = new THREE.DirectionalLight(0xfff4e2, 0.42);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun); scene.add(sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.2 }));
+ground.receiveShadow = true; scene.add(ground);
+
+// One instanced unit cube for every board (floor, 4 walls, 4 flaps per box), with a per-instance
+// tint and a thin ink line along each board's edges (width constant on screen).
+const PER = 9, MAXB = 2 << NMAX;                             // room for the boxes and for the copies poured out of them
+const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+const tintAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * PER * 3), 3);
+cubeGeo.setAttribute('tint', tintAttr);
+const cardMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+cardMat.extensions = { derivatives: true };
+cardMat.onBeforeCompile = sh => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec3 tint;\nvarying vec3 vTint;\nvarying vec2 vFuv;\nvarying vec2 vFdim;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vTint = tint; vFuv = uv;
+      vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+      vFdim = abs(normal.x) > 0.5 ? sc.zy : (abs(normal.y) > 0.5 ? sc.xz : sc.xy);`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vTint;\nvarying vec2 vFuv;\nvarying vec2 vFdim;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb *= vTint;
+      vec2 fw = max(fwidth(vFuv * vFdim), vec2(1e-7));
+      vec2 dpx = min(vFuv, 1.0 - vFuv) * vFdim / fw;          // distance to the board's edges, in pixels
+      float line = 1.0 - smoothstep(0.5, 1.5, min(dpx.x, dpx.y));
+      vec2 facePx = vFdim / fw;                               // fade the line out on faces a few pixels wide
+      line *= smoothstep(3.0, 9.0, min(facePx.x, facePx.y));
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.34, 0.27, 0.2), 0.62 * line);`);
+};
+const card = new THREE.InstancedMesh(cubeGeo, cardMat, MAXB * PER);
+card.castShadow = card.receiveShadow = true; card.frustumCulled = false;
+scene.add(card);
+
+// Printed numerals: per number k, an instanced quad on each outer wall (0–3), on the outside of the
+// two major flaps (4, 5: the top of a shut box) and on the inside of each flap (6–9: what shows when tucked).
+const DPER = 10;
+const copiesMax = k => k === NMAX ? 1 : 2 << (NMAX - 1 - k);  // likewise doubled
+function labelTexture(k) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(52,36,22,0.82)'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = 'bold 190px "Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const s = String(k), w = g.measureText(s).width, sc = Math.min(1, 216 / w);
+  g.translate(128, 128); g.scale(sc, 1); g.fillText(s, 0, 68);
+  const tx = new THREE.CanvasTexture(c);
+  tx.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tx;
+}
+const quadGeo = new THREE.PlaneGeometry(1, 1);
+const decals = [];
+for (let k = 0; k <= NMAX; k++) {
+  const m = new THREE.InstancedMesh(quadGeo, new THREE.MeshLambertMaterial({
+    map: labelTexture(k), transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), copiesMax(k) * DPER);
+  m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
+  scene.add(m); decals.push(m);
+}
+
+// ---------- posing the boards ----------
+// A board is the image of the unit cube: centred on P along h (width wid), running from P along u
+// (length len), and occupying [off, off+th] along w. G optionally scales everything about a point
+// (used while the new carton's flat blank slides out from under the old box).
+const G = { on: false, s: 1, px: 0, py: 0, pz: 0 };
+function putBoard(arr, idx, P, h, u, w, wid, len, th, off) {
+  let hx = h[0], hy = h[1], hz = h[2];
+  const det = (hy * u[2] - hz * u[1]) * w[0] + (hz * u[0] - hx * u[2]) * w[1] + (hx * u[1] - hy * u[0]) * w[2];
+  if (det < 0) { hx = -hx; hy = -hy; hz = -hz; }           // keep the frame right-handed
+  const m = off + th / 2;
+  let cx = P[0] + u[0] * len / 2 + w[0] * m, cy = P[1] + u[1] * len / 2 + w[1] * m, cz = P[2] + u[2] * len / 2 + w[2] * m, s = 1;
+  if (G.on) { s = G.s; cx = G.px + s * (cx - G.px); cy = G.py + s * (cy - G.py); cz = G.pz + s * (cz - G.pz); }
+  const o = idx * 16;
+  arr[o] = hx * wid * s; arr[o + 1] = hy * wid * s; arr[o + 2] = hz * wid * s; arr[o + 3] = 0;
+  arr[o + 4] = u[0] * len * s; arr[o + 5] = u[1] * len * s; arr[o + 6] = u[2] * len * s; arr[o + 7] = 0;
+  arr[o + 8] = w[0] * th * s; arr[o + 9] = w[1] * th * s; arr[o + 10] = w[2] * th * s; arr[o + 11] = 0;
+  arr[o + 12] = cx; arr[o + 13] = cy; arr[o + 14] = cz; arr[o + 15] = 1;
+}
+function putQuad(arr, idx, C, up, N, size) {               // right = up × N, so the text reads from outside
+  const rx = up[1] * N[2] - up[2] * N[1], ry = up[2] * N[0] - up[0] * N[2], rz = up[0] * N[1] - up[1] * N[0];
+  let cx = C[0], cy = C[1], cz = C[2], s = size;
+  if (G.on) { s *= G.s; cx = G.px + G.s * (cx - G.px); cy = G.py + G.s * (cy - G.py); cz = G.pz + G.s * (cz - G.pz); }
+  const o = idx * 16;
+  arr[o] = rx * s; arr[o + 1] = ry * s; arr[o + 2] = rz * s; arr[o + 3] = 0;
+  arr[o + 4] = up[0] * s; arr[o + 5] = up[1] * s; arr[o + 6] = up[2] * s; arr[o + 7] = 0;
+  arr[o + 8] = N[0]; arr[o + 9] = N[1]; arr[o + 10] = N[2]; arr[o + 11] = 0;
+  arr[o + 12] = cx; arr[o + 13] = cy; arr[o + 14] = cz; arr[o + 15] = 1;
+}
+
+// Flap angles [minor, major] of box i. Only the outermost box closes; its minor flaps lead.
+function flapAngles(i, ph) {
+  if (i === 0) {
+    const q = S.closeC, st = S.tau < 1 ? ph.flaps : 1;      // while folding up, the flaps continue the walls
+    return [lerp(Math.PI / 2, OPEN * (1 - ease(clamp01(q / 0.6))), st), lerp(Math.PI / 2, OPEN * (1 - ease(clamp01((q - 0.4) / 0.6))), st)];
+  }
+  const a = i === S.inner && S.tau < 1 ? lerp(OPEN, TUCK, ph.tuck) : TUCK;   // box M−1 is being packed
+  return [a, a];
+}
+// Phases of the successor step, as functions of tau.
+function phase(tau, M) {
+  if (M === 1) tau = tau < 0.35 ? tau * 0.32 / 0.35 : 0.62 + (tau - 0.35) * 0.38 / 0.65;   // 0 has nothing to lift out
+  return {
+    tuck: ease(clamp01((tau - 0.02) / 0.3)),                // box M−1 folds its flaps back
+    grow: ease(clamp01(tau / 0.14)),                        // the blank appears under box M−1
+    fly: clamp01((tau - 0.1) / 0.52),                       // the copy of C_{M−1} is lifted out and set down
+    fold: ease(clamp01((tau - 0.62) / 0.27)),               // the walls fold up
+    flaps: ease(clamp01((tau - 0.89) / 0.11)),              // the flaps open (or close)
+  };
+}
+function looseOffset(M, fly) {                              // displacement of the loose copy from its final place
+  if (M < 2) return [0, 0, 0];
+  const d = dims[M], p = dims[M - 1];
+  const across = ease5(clamp01((fly - 0.3) / 0.4));          // straight up, across above the rim, straight down
+  const along = d.D * (1 - across);
+  const v = 2 * ease(fly) - 1, up = (1.15 * p.H + 0.1) * (1 - v * v * v * v);
+  const z = p.t * (1 - across) + up;
+  return d.e === 0 ? [along, 0, z] : [0, along, z];
+}
+const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+// The nine boards and ten numerals of one box of number k with outer corner (x, y, z), written as
+// instance inst. aMin, aMaj: flap angles; rho: wall angle (π/2 when standing). G, set by the
+// caller, optionally scales the box about a point.
+function putBox(inst, k, x, y, z, aMin, aMaj, rho, slot) {
+  const d = dims[k], { X, Y, H, t, f } = d, arr = card.instanceMatrix.array;
+  const longX = X >= Y, base = inst * PER, darr = decals[k].instanceMatrix.array, dbase = (slot[k]++) * DPER;
+  putBoard(arr, base, [x + X / 2, y + t, z], [1, 0, 0], [0, 1, 0], [0, 0, 1], X - 2 * t, Y - 2 * t, t, 0);
+  const cr = Math.cos(rho), sr = Math.sin(rho);
+  for (let s = 0; s < 4; s++) {
+    const nx = SIDES[s][0], ny = SIDES[s][1], run = s < 2 ? Y : X, major = s < 2 ? !longX : longX;
+    const P = [x + X / 2 + nx * X / 2, y + Y / 2 + ny * Y / 2, z];
+    const h = [ny, -nx, 0], u = [cr * nx, cr * ny, sr], w = [-sr * nx, -sr * ny, cr];
+    const wid = major ? run : run - 2 * t, len = major ? H + t : H;
+    putBoard(arr, base + 1 + s, P, h, u, w, wid, len, t, 0);
+    // flap: hinged on the wall's top outer edge; a = angle from closed
+    const a = major ? aMaj : aMin, al = rho + Math.PI / 2 - a, ca = Math.cos(al), sa = Math.sin(al);
+    const Pf = [P[0] + u[0] * len, P[1] + u[1] * len, P[2] + u[2] * len];
+    const uf = [ca * nx, ca * ny, sa], wf = [sa * nx, sa * ny, -ca];
+    const fo = -t * clamp01((a - Math.PI / 4) / (Math.PI / 4));   // closed: on top of the hinge; open: in line with the wall
+    putBoard(arr, base + 5 + s, Pf, h, uf, wf, major ? run : run - 2.3 * t, f, t, fo);
+    // numerals
+    const e = 0.004 * t, N = [sr * nx, sr * ny, -cr];
+    putQuad(darr, dbase + s, [P[0] + u[0] * len / 2 + N[0] * e, P[1] + u[1] * len / 2 + N[1] * e, P[2] + u[2] * len / 2 + N[2] * e], u, N, 0.56 * H);
+    const fc = [Pf[0] + uf[0] * f / 2, Pf[1] + uf[1] * f / 2, Pf[2] + uf[2] * f / 2];
+    if (major) { const m = fo + t + e;
+      putQuad(darr, dbase + 4 + (s & 1), [fc[0] + wf[0] * m, fc[1] + wf[1] * m, fc[2] + wf[2] * m], uf, wf, 0.6 * f); }
+    const m = fo - e, sg = a > 2.8 ? -1 : 1;                  // upright whether the flap stands or hangs
+    putQuad(darr, dbase + 6 + s, [fc[0] + wf[0] * m, fc[1] + wf[1] * m, fc[2] + wf[2] * m],
+            [sg * uf[0], sg * uf[1], sg * uf[2]], [-wf[0], -wf[1], -wf[2]], 0.6 * f);
+  }
+}
+function pose() {
+  const M = S.M, ph = phase(S.tau, M), off = looseOffset(M, ph.fly), dm = dims[M];
+  const slot = new Int32Array(NMAX + 1);
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i], root = i === 0 && S.tau < 1;
+    const [aMin, aMaj] = flapAngles(i, ph);
+    let rho = Math.PI / 2;
+    G.on = false;
+    if (root) {
+      rho = ph.fold * Math.PI / 2;
+      if (M >= 1) { const c = dm.kids[M - 1], p = dims[M - 1];
+        G.on = true; G.s = ph.grow; G.px = c.x + p.X / 2; G.py = c.y + p.Y / 2; G.pz = dm.t; }
+    }
+    putBox(i, b.k, b.x + (b.loose ? off[0] : 0), b.y + (b.loose ? off[1] : 0), b.z + (b.loose ? off[2] : 0), aMin, aMaj, rho, slot);
+  }
+  const count = S.pour ? posePour(boxes.length, slot) : boxes.length;
+  G.on = false;
+  card.count = count * PER; card.instanceMatrix.needsUpdate = true;
+  for (let k = 0; k <= NMAX; k++) { decals[k].count = slot[k] * DPER; decals[k].instanceMatrix.needsUpdate = true; }
+  // the ground follows the underside of the growing blank
+  const gz = S.tau < 1 && M >= 1 ? dm.t * (1 - ph.grow) : 0;
+  ground.position.set(dm.X / 2, dm.Y / 2, gz - 1e-3 * dm.t); ground.scale.set(40 * sceneR, 40 * sceneR, 1);
+  dirty = true;
+}
+
+// ---------- pouring out ----------
+// ⋃M is what lies inside the loose boxes of M. For each loose box k ≥ 1, smallest first, a copy of
+// its contents C_k is lifted out and moved by −D_{k+1} along e_{k+1}. Since the floor plan is
+//     C_{k+1} = (C_k − D_{k+1} e_{k+1})  ⊔  box k,
+// and the loose boxes 0, …, k of M are a translate of C_{k+1}, the copy of each j < k comes down
+// exactly on the loose box j of M. So every element of an element of M is an element of M (M is
+// transitive), the boxes that receive something are 0, …, M−2, and ⋃M = M − 1.
+const POUR = { unit: 1.5, lag: 0.45, land: 0.86 };          // seconds per box; delay between boxes and landing time, in units
+let ghosts = [];                                            // the copies: one for each box strictly inside a loose box
+const waveU = k => S.pour ? clamp01(S.pour.t / POUR.unit - POUR.lag * (k - 1)) : S.poured ? 1 : 0;
+function pourOffset(k, u) {                                 // displacement of the copy of C_k: up, across above the rim, down
+  const d = dims[k + 1], p = dims[k], across = ease5(clamp01((u - 0.3) / 0.4));
+  const v = 2 * ease(u) - 1, z = -p.t * across + (1.15 * p.H + 0.1) * (1 - v * v * v * v);
+  return d.e === 0 ? [-d.D * across, 0, z] : [0, -d.D * across, z];
+}
+function startPour() {
+  ghosts = [];
+  for (let i = 1; i < boxes.length; i++) {
+    const b = boxes[i];
+    if (b.parent <= 0) continue;                            // the loose boxes themselves stay where they are
+    let h = i; while (boxes[boxes[h].parent].parent !== 0) h = boxes[h].parent;   // the piece it travels with
+    ghosts.push({ box: i, head: h, wave: b.top });
+  }
+  S.pour = { t: 0, T: ghosts.length ? POUR.unit * (POUR.lag * (S.M - 2) + 1) : 0.01 };   // waves k = 1, …, M−1
+  S.poured = false;
+}
+function clearPour() { S.pour = null; S.poured = false; ghosts = []; if (S.queued === 'pour') S.queued = 0; }
+function posePour(inst, slot) {                             // writes the copies in flight after the boxes; returns the instance count
+  const offs = [], a = tintAttr.array;
+  for (const g of ghosts) {
+    const u = waveU(g.wave);
+    if (u <= 0 || u >= 1) continue;                         // not yet out, or already merged with its match
+    const off = offs[g.wave] || (offs[g.wave] = pourOffset(g.wave, u));
+    const b = boxes[g.box], hb = boxes[g.head], hd = dims[hb.k];
+    // a shade smaller than the original so that their faces never coincide; it shrinks into its match as it lands
+    G.on = true; G.s = 0.985 * (1 - ease(clamp01((u - 0.72) / 0.28)));
+    G.px = hb.x + hd.X / 2 + off[0]; G.py = hb.y + hd.Y / 2 + off[1]; G.pz = hb.z + hd.H / 2 + off[2];
+    putBox(inst, b.k, b.x + off[0], b.y + off[1], b.z + off[2], TUCK, TUCK, Math.PI / 2, slot);
+    const c = baseColour(b);
+    for (let p = 0, o = inst * PER * 3; p < PER; p++, o += 3) {
+      a[o] = lerp(c[0], GLOW[0], 0.5); a[o + 1] = lerp(c[1], GLOW[1], 0.5); a[o + 2] = lerp(c[2], GLOW[2], 0.5);
+    }
+    inst++;
+  }
+  tintAttr.needsUpdate = true;
+  return inst;
+}
+function pour() {
+  if (S.pour || S.poured || S.queued === 'pour') { clearPour(); pose(); tint(); writeHud(); return; }
+  if (S.dir) return;
+  if (S.closeC > 0 || S.closeTarget) { S.closeTarget = 0; S.queued = 'pour'; writeHud(); return; }   // open the outer box first
+  startPour(); S.hov = -1; pose(); tint(); writeHud();
+}
+
+// ---------- colour ----------
+const hex = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
+const KRAFT_IN = hex(0xdcc091), KRAFT_OUT = hex(0xc6a36e), GLOW = hex(0xffd98a);
+const PAINT_HEX = [0xeadcae, 0xe6c574, 0xdea650, 0xd2843f, 0xc2603d, 0xa8472f, 0x944158, 0x744e80, 0x525f95, 0x437896, 0x418f86], PAINT = PAINT_HEX.map(hex);
+function baseColour(b) {
+  if (S.paint) return PAINT[S.paint === 1 ? b.k : b.depth];
+  const s = S.M ? b.k / S.M : 1;                            // a little darker for the larger cartons
+  return [lerp(KRAFT_IN[0], KRAFT_OUT[0], s), lerp(KRAFT_IN[1], KRAFT_OUT[1], s), lerp(KRAFT_IN[2], KRAFT_OUT[2], s)];
+}
+function tint() {
+  const a = tintAttr.array, hov = S.hov >= 0 && S.hov < boxes.length ? boxes[S.hov] : null;
+  const chain = new Set();                                  // the boxes around the hovered one: its chain M ∋ … ∋ k
+  if (hov) for (let p = hov.parent; p >= 0; p = boxes[p].parent) chain.add(p);
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i], c = baseColour(b);
+    const j = 1 + 0.05 * ((b.key >>> 8 & 255) / 255 - 0.5);          // slight variation from box to box
+    // the hovered box; with it the other copies of its number, or (painted by depth) its chain
+    let g = !hov ? 0 : i === S.hov ? 0.6 : S.paint === 2 ? (chain.has(i) ? 0.32 : 0) : b.k === hov.k ? 0.24 : 0;
+    // while pouring: the loose boxes that have received a copy of themselves, with all they hold
+    if (b.top >= 0 && b.top <= S.M - 2 && waveU(b.top + 1) >= POUR.land) g = Math.max(g, 0.4);
+    for (let p = 0, o = i * PER * 3; p < PER; p++, o += 3) {
+      a[o] = lerp(c[0] * j, GLOW[0], g); a[o + 1] = lerp(c[1] * j, GLOW[1], g); a[o + 2] = lerp(c[2] * j, GLOW[2], g);
+    }
+  }
+  tintAttr.needsUpdate = true; dirty = true;
+}
+
+// ---------- camera ----------
+function placeCamera() {
+  const ce = Math.cos(cam.el), se = Math.sin(cam.el);
+  camera.position.set(cam.tx + cam.dist * ce * Math.cos(cam.az), cam.ty + cam.dist * ce * Math.sin(cam.az), cam.tz + cam.dist * se);
+  camera.lookAt(cam.tx, cam.ty, cam.tz);
+  camera.near = cam.dist / 80; camera.far = cam.dist * 3 + 8 * sceneR; camera.updateProjectionMatrix();
+  // shadow frustum: centred on what is being looked at, no wider than needed
+  const E = Math.min(1.15 * sceneR, Math.max(0.8 * cam.dist, 0.5)), R = sceneR;
+  sun.position.set(cam.tx + SUN.x * 3 * R, cam.ty + SUN.y * 3 * R, cam.tz + SUN.z * 3 * R);
+  sun.target.position.set(cam.tx, cam.ty, cam.tz); sun.target.updateMatrixWorld();
+  const sc = sun.shadow.camera;
+  sc.left = -E; sc.right = E; sc.bottom = -E; sc.top = E; sc.near = 0.2 * R; sc.far = 6.5 * R; sc.updateProjectionMatrix();
+  sun.shadow.normalBias = 1.6 * (2 * E / 2048); sun.shadow.bias = -0.00004;
+}
+function frameOf(i) {                                       // camera target and distance showing box i with its flaps
+  const b = boxes[i], d = dims[b.k];
+  const out = i === 0 ? 0.71 * d.f : d.reach;               // the outermost flaps stand out further
+  const r = 0.5 * Math.hypot(d.X + 2 * out, d.Y + 2 * out, d.H + (i === 0 ? 0.71 * d.f : 0));
+  const tv = Math.tan(camera.fov * Math.PI / 360), w = canvas.clientWidth, h = canvas.clientHeight;
+  const vf = 2 * Math.atan(tv * (1 - 2 * Math.abs(view.oy) / h)), hf = 2 * Math.atan(tv * camera.aspect * (1 - 2 * Math.abs(view.ox) / w));
+  return { tx: b.x + d.X / 2, ty: b.y + d.Y / 2, tz: b.z + 0.5 * d.H, dist: 1.1 * r / Math.sin(Math.min(vf, hf) / 2) };
+}
+function flyTo(f, dur) {
+  camAnim = { a: { tx: cam.tx, ty: cam.ty, tz: cam.tz, dist: cam.dist, el: cam.el }, b: f, t: 0, dur };
+}
+function snapTo(f) { camAnim = null; cam.tx = f.tx; cam.ty = f.ty; cam.tz = f.tz; cam.dist = f.dist; dirty = true; }
+
+// ---------- building a picture ----------
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sup = n => String(n).split('').map(c => SUP[+c]).join('');
+function rebuild(M, tau) {
+  S.M = M; S.tau = tau; S.hov = -1; clearPour();
+  enumerate(M);
+  const d = dims[M];
+  sceneR = 0.5 * Math.hypot(d.X + 2 * (d.H + d.f), d.Y + 2 * (d.H + d.f));
+  pose(); tint(); writeHud();
+}
+const setList = n => n === 0 ? '∅' : n <= 4 ? '{' + Array.from({ length: n }, (_, j) => j).join(', ') + '}' : '{0, 1, …, ' + (n - 1) + '}';
+function writeHud() {
+  const n = S.tau >= 1 ? S.M : (S.dir > 0 ? S.M : S.M - 1);
+  $('eq').innerHTML = '<span class="n">' + n + '</span> = ' + setList(n) +
+    ' <span class="cnt">&nbsp;·&nbsp; 2' + sup(n) + ' = ' + (2 ** n) + (n ? ' boxes' : ' box') + '</span>';
+  $('braces').innerHTML = S.tau < 1 || n === 0 ? '' : n <= 7 ? '= ' + braceHTML(n)
+    : '<span class="note">written out with ∅ and braces, that is ' + (2 ** (n - 1)) + ' empty sets inside ' + (2 ** (n - 1)) + ' pairs of braces</span>';
+  // legend: how many boxes carry each colour
+  let lg = '';
+  if (S.paint && S.tau >= 1) {
+    const chip = (j, c) => '<span class="chip"><i style="background:#' + PAINT_HEX[j].toString(16).padStart(6, '0') + '"></i>' + j + ' <span>×' + c + '</span></span>';
+    lg = S.paint === 1 ? 'number × copies: ' : 'depth × boxes: ';
+    for (let j = 0; j <= n; j++) lg += chip(j, S.paint === 1 ? (j === n ? 1 : 2 ** (n - 1 - j)) : binom(n, j));
+    if (S.paint === 2) lg += '<br>the boxes at depth <span class="m">j</span> are the <span class="m">j</span>-element subsets of ' + n;
+  }
+  $('legend').innerHTML = lg;
+  $('nr').value = n; $('nv').textContent = n;
+  $('pred').disabled = n <= 0 && !S.dir; $('succ').disabled = n >= NMAX && !S.dir;
+  $('close').textContent = S.closeTarget ? 'open boxes' : 'close boxes'; $('close').classList.toggle('on', !!S.closeTarget);
+  const pouring = !!(S.pour || S.poured || S.queued === 'pour');
+  $('pour').textContent = pouring ? 'undo pour' : 'pour out'; $('pour').classList.toggle('on', pouring); $('pour').disabled = !!S.dir;
+  $('paint').textContent = 'paint: ' + ['plain', 'by number', 'by depth'][S.paint]; $('paint').classList.toggle('on', !!S.paint);
+  writeRead();
+}
+function writeRead() {
+  const el = $('read'), M = S.M;
+  for (const s of $('braces').querySelectorAll('span.hi')) s.classList.remove('hi');
+  if (S.hov < 0 || S.hov >= boxes.length) {
+    // nothing hovered: the caption of the pour, if there is one
+    el.innerHTML = !(S.pour || S.poured) ? ''
+      : M === 0 ? '<b>⋃0 = ∅ = 0.</b> 0 is empty, so there is nothing to pour.'
+      : M === 1 ? '<b>⋃1 = ∅ = 0.</b> The only loose box is 0 and it is empty, so nothing comes out.'
+      : S.pour ? 'Pouring out the loose boxes of ' + M + ', smallest first. Every box that comes out lands on an equal box that was already loose.'
+      : '<b>⋃' + M + ' = ' + setList(M - 1) + ' = ' + (M - 1) + '.</b> Everything inside a loose box of ' + M + ' came down on an equal box that was already loose, so '
+        + M + ' is transitive. The lit boxes are the ones that received something; nothing landed on ' + (M - 1) + '.';
+    return;
+  }
+  const b = boxes[S.hov], k = b.k, copies = k === M ? 1 : 2 ** (M - 1 - k);
+  const list = k === 0 ? '∅, an empty box' : '{' + Array.from({ length: k }, (_, j) => j).join(', ') + '}';
+  let s = '<b class="k">' + k + '</b> <b>= ' + list + '</b>';
+  if (k > 0) s += ': ' + k + (k === 1 ? ' box' : ' boxes') + ' loose inside, 2' + sup(k) + ' = ' + (2 ** k) + ' counting every layer and itself';
+  s += '. ';
+  if (S.tau >= 1) {
+    if (copies > 1) s += 'One of 2' + sup(M - 1 - k) + ' = ' + copies + ' copies of ' + k + ' in ' + M + '. ';
+    const sub = subsetOf(b);
+    s += b.depth === 0 ? 'As a subset of ' + M + ' it is ∅: the outermost box.'
+      : 'Reached by ' + [M].concat(sub.slice().reverse()).join(' ∋ ') + ', so as a subset of ' + M + ' it is <b>{' + sub.join(', ') + '}</b>, one of C('
+        + M + ', ' + b.depth + ') = ' + binom(M, b.depth) + ' at depth ' + b.depth + '.';
+  }
+  el.innerHTML = s;
+  const sp = $('braces').querySelector('span[data-b="' + S.hov + '"]');
+  if (sp) sp.classList.add('hi');
+}
+// The label that follows the pointer: the hovered box as a subset of M.
+function placeTip(ev) {
+  const tip = $('tip'), b = S.hov >= 0 && S.hov < boxes.length ? boxes[S.hov] : null;
+  if (!ev || !b || S.tau < 1) { tip.style.display = 'none'; return; }
+  tip.textContent = (b.depth ? '{' + subsetOf(b).join(', ') + '}' : '∅') + ' ⊆ ' + S.M;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, x = Math.min(ev.clientX + 14, window.innerWidth - w - 6);
+  tip.style.left = x + 'px'; tip.style.top = (ev.clientY + 16) + 'px';
+}
+function setHover(i, ev) {
+  if (i !== S.hov) { S.hov = i; tint(); writeRead(); }
+  placeTip(ev);
+}
+
+// ---------- stepping ----------
+// Successor: build the picture for N+1 with tau = 0 (which looks exactly like N, moved to where
+// box N sits in N+1) and run tau up to 1. Predecessor: run tau down to 0 and then swap pictures.
+function childShift(M) { const c = dims[M].kids[M - 1]; return [c.x, c.y, dims[M].t]; }
+function step(dir) {
+  if (S.dir) { if (dir !== S.dir) { S.dir = dir; S.paused = false; aimCamera(); writeHud(); } else S.paused = false; return; }
+  const N = S.M;
+  if (dir > 0 ? N >= NMAX : N <= 0) return;
+  if (S.closeC > 0) { S.closeTarget = 0; S.queued = dir; writeHud(); return; }   // open the boxes first
+  clearPour(); placeTip(null);
+  S.paused = false; S.dir = dir;
+  if (dir > 0) {
+    rebuild(N + 1, 0);
+    const sh = childShift(N + 1);
+    cam.tx += sh[0]; cam.ty += sh[1]; cam.tz += sh[2]; camAnim = null;
+  } else { S.tau = 0.9999; S.hov = -1; pose(); tint(); }
+  aimCamera(); writeHud(); dirty = true;
+}
+// While the blank lies flat the camera stands back to take it in; before that it frames
+// box M−1 and afterwards the new carton.
+const stageOf = tau => tau > 0.08 && tau < (S.M === 1 ? 0.45 : 0.7) ? 1 : 0;
+function aimCamera() {
+  const M = S.M, d = dims[M]; S.stage = stageOf(S.tau);
+  const f = frameOf(S.stage || S.tau > 0.3 ? 0 : S.inner);
+  if (S.stage) { f.dist *= 0.82 * sceneR / (0.5 * Math.hypot(d.X, d.Y, d.H)); f.tz = d.t; }
+  flyTo(f, S.stage ? 0.9 : 1.1);
+}
+const stepSeconds = M => M === 1 ? 2.0 : 3.4;
+function finishStep() {
+  const dir = S.dir; S.dir = 0;
+  if (dir > 0) { S.tau = 1; pose(); writeHud(); }
+  else {
+    const sh = childShift(S.M), keep = camAnim;
+    rebuild(S.M - 1, 1);
+    cam.tx -= sh[0]; cam.ty -= sh[1]; cam.tz -= sh[2];
+    if (keep) { keep.a.tx -= sh[0]; keep.a.ty -= sh[1]; keep.a.tz -= sh[2]; keep.b = frameOf(0); camAnim = keep; }
+  }
+}
+function jump(n) {
+  n = Math.max(0, Math.min(NMAX, n | 0));
+  if (!S.dir && S.tau >= 1 && n === S.M) return;
+  S.dir = 0; S.queued = 0; S.paused = false;
+  rebuild(n, 1); snapTo(frameOf(0));
+}
+function setClosed(c) {
+  if (c && (S.pour || S.poured || S.queued === 'pour')) { clearPour(); pose(); tint(); }
+  S.closeTarget = c ? 1 : 0; writeHud(); dirty = true;
+}
+
+// ---------- drawing ----------
+const view = { ox: 0, oy: 0 };                               // the picture is centred in the space the panels leave free
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  const hud = $('hud').getBoundingClientRect(), ctl = $('controls').getBoundingClientRect();
+  view.ox = w > 760 ? Math.min(hud.right, 0.45 * w) / 3.2 : 0;
+  view.oy = w > 760 ? 0 : (Math.min(hud.bottom, 0.36 * h) - (h - ctl.top)) / 2;
+  camera.setViewOffset(w, h, -view.ox, -view.oy, w, h); dirty = true;
+}
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  advance(dt);
+  if (dirty) { dirty = false; placeCamera(); renderer.render(scene, camera); }
+  requestAnimationFrame(tick);
+}
+function advance(dt) {                                       // also called directly by the debug hook
+  if (S.dir && !S.paused) {
+    S.tau += S.dir * dt / stepSeconds(S.M);
+    if (S.tau >= 1 || S.tau <= 0) finishStep(); else { pose(); if (stageOf(S.tau) !== S.stage) aimCamera(); }
+  }
+  if (S.closeC !== S.closeTarget) {
+    const d = dt / 1.1;
+    S.closeC = S.closeTarget > S.closeC ? Math.min(1, S.closeC + d) : Math.max(0, S.closeC - d);
+    pose();
+    if (S.closeC === 0 && S.queued) { const q = S.queued; S.queued = 0; if (q === 'pour') pour(); else step(q); }
+  }
+  if (S.pour) {
+    S.pour.t += dt;
+    if (S.pour.t >= S.pour.T) { S.pour = null; S.poured = true; ghosts = []; writeHud(); }
+    pose(); tint();
+  }
+  if (camAnim) {
+    camAnim.t += dt / camAnim.dur;
+    const s = ease5(clamp01(camAnim.t)), a = camAnim.a, b = camAnim.b;
+    cam.tx = lerp(a.tx, b.tx, s); cam.ty = lerp(a.ty, b.ty, s); cam.tz = lerp(a.tz, b.tz, s);
+    cam.dist = Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), s));
+    if (b.el !== undefined) cam.el = lerp(a.el, b.el, s);
+    if (camAnim.t >= 1) camAnim = null;
+    dirty = true;
+  }
+}
+
+// ---------- UI wiring ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(card, false).find(h => h.instanceId < boxes.length * PER);   // not the copies in flight
+  return hit ? Math.floor(hit.instanceId / PER) : -1;
+}
+function groundPoint(ev) {                                   // where the pointer's ray meets the plane z = cam.tz
+  const r = canvas.getBoundingClientRect();
+  ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
+  const o = ray.ray.origin, v = ray.ray.direction;
+  if (v.z > -1e-4) return null;
+  const s = (cam.tz - o.z) / v.z;
+  return [o.x + s * v.x, o.y + s * v.y];
+}
+function zoomAt(ev, k) {
+  const g = groundPoint(ev), lo = 0.25, hi = 12 * sceneR;
+  const nd = Math.max(lo, Math.min(hi, cam.dist * k)); k = nd / cam.dist; cam.dist = nd;
+  if (g) { cam.tx = g[0] + (cam.tx - g[0]) * k; cam.ty = g[1] + (cam.ty - g[1]) * k; }
+  camAnim = null; dirty = true;
+}
+function pan(dx, dy) {                                        // in pixels
+  const u = 2 * cam.dist * Math.tan(camera.fov * Math.PI / 360) / canvas.clientHeight;
+  const sx = -Math.sin(cam.az), sy = Math.cos(cam.az);        // screen-right on the ground
+  const fx = -Math.cos(cam.az), fy = -Math.sin(cam.az);       // away from the camera, on the ground
+  const k = 1 / Math.max(0.35, Math.sin(cam.el));
+  cam.tx += (-dx * sx + dy * fx * k) * u; cam.ty += (-dx * sy + dy * fy * k) * u;
+  camAnim = null; dirty = true;
+}
+const ptrs = new Map(); let moved = 0, pinch = 0, hoverEv = null;
+canvas.addEventListener('pointerdown', e => {
+  placeTip(null);
+  canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, shift: e.shiftKey || e.button === 2 });
+  moved = 0; pinch = 0;
+});
+canvas.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) { if (e.pointerType === 'mouse') hoverEv = e; return; }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+  if (ptrs.size === 1) {
+    if (p.shift) pan(dx, dy);
+    else { cam.az -= dx * 0.0055; cam.el = Math.max(0.06, Math.min(1.5607, cam.el + dy * 0.0055)); camAnim = null; dirty = true; }
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch) zoomAt({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }, pinch / d);
+    pinch = d; pan(dx / 2, dy / 2);
+  }
+});
+const up = e => {
+  const had = ptrs.delete(e.pointerId); pinch = 0;
+  if (had && moved < 5 && ptrs.size === 0 && e.type === 'pointerup') setHover(pick(e), e);   // a tap selects
+};
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hoverEv = null; setHover(-1); } });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e, Math.exp(e.deltaY * 0.0014)); }, { passive: false });
+canvas.addEventListener('dblclick', e => {
+  const i = pick(e), f = frameOf(i > 0 ? i : 0);
+  if (i > 0) f.el = Math.max(cam.el, 1.15);                  // look down into a packed box, over the walls around it
+  flyTo(f, 0.9);
+});
+setInterval(() => { if (hoverEv && !ptrs.size) { setHover(pick(hoverEv), hoverEv); hoverEv = null; } }, 40);
+$('braces').addEventListener('mouseover', e => { const s = e.target.closest('span[data-b]'); if (s) setHover(+s.dataset.b); });
+$('braces').addEventListener('mouseleave', () => setHover(-1));
+
+$('succ').onclick = () => step(1);
+$('pred').onclick = () => step(-1);
+$('nr').oninput = e => jump(+e.target.value);
+$('close').onclick = () => setClosed(!S.closeTarget);
+$('paint').onclick = () => { S.paint = (S.paint + 1) % 3; tint(); writeHud(); };
+$('pour').onclick = pour;
+$('home').onclick = () => flyTo(frameOf(0), 0.9);
+window.addEventListener('keydown', e => {
+  const k = e.key, on = e.target.closest ? e.target.closest('input, textarea, select, button') : null;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (on && (on.tagName !== 'BUTTON' || k === ' ' || k === 'Enter')) return;
+  if (k === ' ') { e.preventDefault(); if (S.dir) S.paused = !S.paused; else step(1); }
+  else if (k === 'ArrowRight' || k === '+' || k === '=' || k === 's' || k === 'S') step(1);
+  else if (k === 'ArrowLeft' || k === '-' || k === 'p' || k === 'P') step(-1);
+  else if (k === 'c' || k === 'C') setClosed(!S.closeTarget);
+  else if (k === 'n' || k === 'N') $('paint').onclick();
+  else if (k === 'u' || k === 'U' || k === 'o' || k === 'O') pour();
+  else if (k === 'r' || k === 'R') $('home').onclick();
+  else if (k >= '0' && k <= '9') jump(+k);
+});
+window.addEventListener('resize', resize);
+
+// ---------- boot ----------
+resize();
+rebuild(4, 1);
+snapTo(frameOf(0));
+requestAnimationFrame(tick);
+
+// debug hook: the layout, the boxes of the current picture, and ways to drive the page
+window.__vn = { dims, boxes, S, cam, card, OPEN, jump, step, setClosed, setHover, advance, pose, frameOf, snapTo, braceHTML,
+  pour, waveU, pourOffset, subsetOf, binom, get ghosts() { return ghosts; },
+  render() { placeCamera(); renderer.render(scene, camera); } };
+</script>
+</body>
+</html>
