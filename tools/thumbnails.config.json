@@ -300,5 +300,14 @@
     "scale": 1,
     "click": "#play",
     "wait": 3600
+  },
+  "weierstrass-globe": {
+    "viewport": {
+      "width": 1200,
+      "height": 900
+    },
+    "scale": 1,
+    "scrollTo": "#st",
+    "wait": 3000
   }
 }
