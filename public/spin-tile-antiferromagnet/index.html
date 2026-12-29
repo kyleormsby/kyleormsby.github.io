@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two hexagons that are an antiferromagnet</title>
+<style>
+:root{
+  --paper:#fbf6ee; --panel:#f4ecdf; --ink:#262138; --soft:#6d6680; --rule:#e0d5c6; --accent:#d9472f; --edge:#383050;
+  --Q0:#ff9079; --Q1:#5fd0c6; --P0:#ffeaa6; --P1:#ffcd6b; --L0:#fff3cf; --L1:#ffd77a; --L2:#f0a849;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#1c1926; --panel:#262233; --ink:#efe9f6; --soft:#a9a1ba; --rule:#3b354b; --accent:#ff7d62; --edge:#12101a;
+    --Q0:#ec7660; --Q1:#3fb0a8; --P0:#dcbd66; --P1:#b58c38; --L0:#ecd28a; --L1:#c09a45; --L2:#87662a; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:16px/1.45 Georgia,'Iowan Old Style','Palatino Linotype',serif}
+header{padding:14px 20px 6px}
+h1{font-size:22px;margin:0 0 2px;font-weight:600}
+header p{margin:0;color:var(--soft);font-size:14.5px;max-width:80em}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr);gap:14px;padding:8px 20px 20px;height:calc(100vh - 100px);min-height:560px}
+#tiling{width:100%;height:100%;min-height:0;display:block;background:var(--paper);border:1px solid var(--rule);border-radius:4px;touch-action:none;cursor:pointer}
+.side{overflow:auto;padding-right:4px}
+h2{font-size:15.5px;margin:12px 0 2px;font-weight:600}
+.side p.n{margin:0 0 5px;font-size:13.5px;color:var(--soft)}
+button{font:inherit;font-size:14px;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:4px 8px;cursor:pointer}
+button.on{border-color:var(--accent);color:var(--accent)}
+.row{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:14px;flex-wrap:wrap}
+.sl{display:grid;grid-template-columns:8.2em 1fr 4.4em;align-items:center;gap:6px;font-size:14px;margin:4px 0}
+.sl input{width:100%;min-width:0;accent-color:var(--accent)}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+canvas.s{width:100%;display:block;border:1px solid var(--rule);border-radius:4px;background:var(--panel)}
+#shapes{aspect-ratio:2.6}
+#rule{aspect-ratio:2.1}
+#status{font-size:14px;margin:4px 0;min-height:3em}
+#status b{color:var(--accent)}
+label.chk{font-size:14px;white-space:nowrap}
+details{font-size:14.5px;margin-top:12px;border-top:1px solid var(--rule);padding-top:8px}
+details p{margin:7px 0}
+summary{cursor:pointer;color:var(--accent)}
+.m{font-style:italic}.f{white-space:nowrap}
+@media (max-width:860px){ .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto} #tiling{height:62vh} .side{overflow:visible} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Two hexagons that are an antiferromagnet</h1>
+  <p>Copies of a hexagon <span class="m">Q</span> with 3-fold symmetry sit at the points of a triangular lattice, each turned one of two ways: a <b>spin</b>. The gaps are filled by copies of one hexagon <span class="m">P</span> exactly when no three neighbouring spins are equal. So the tilings by this pair are the ground states of the Ising antiferromagnet on the triangular lattice, one tile per spin. Click a copy of <span class="m">Q</span> to turn it.</p>
+</header>
+<div class="wrap">
+  <canvas id="tiling" aria-label="The tiling. Click a copy of Q to turn it over."></canvas>
+  <div class="side">
+    <div class="row">
+      <button id="bPlay" title="Space">Play</button><button id="bRandom" title="R">Random</button><button id="bThree" title="T">Three sublattices</button><button id="bStripes" title="S">Stripes</button><button id="bCorner" title="C">Corner</button><button id="bView" title="double-click the picture">Reset view</button>
+    </div>
+    <div class="row">
+      <label class="chk" title="F"><input type="checkbox" id="cFree"> Mark the spins that can turn</label>
+    </div>
+    <div class="sl"><label for="sLoz" title="L">Tiles ↔ rhombi</label><input type="range" id="sLoz" min="0" max="1" step="0.01" value="0"><output id="oLoz"></output></div>
+    <p class="n">Every triangle of spins has one edge that joins two equal spins. The two <span class="m">P</span> on that edge fill a rhombus whose corners are four centres of <span class="m">Q</span>. Slide to draw the rhombi over the tiles, then alone: a stack of cubes. A spin that can turn is a corner where three rhombi meet, and turning it adds or removes a cube.</p>
+    <div id="status" aria-live="polite"></div>
+
+    <h2>The shapes</h2>
+    <div class="sl"><label for="sBeta">Corner <span class="m">β</span> of <span class="m">Q</span></label><input type="range" id="sBeta" min="60" max="180" step="0.25"><output id="oBeta"></output></div>
+    <div class="sl"><label for="sGap">Spacing</label><input type="range" id="sGap" min="0" max="0.985" step="0.001"><output id="oGap"></output></div>
+    <p class="n" id="nTiles"></p>
+    <canvas id="shapes" class="s" aria-label="The hexagon Q in its two positions and the hexagon P with its mirror image"></canvas>
+
+    <h2>The rule</h2>
+    <p class="n">Three neighbouring spins, not all equal: the gap is <span class="m">P</span>. All equal: the gap is a different hexagon, so this does not happen.</p>
+    <canvas id="rule" class="s" aria-label="An allowed and a forbidden triangle of spins"></canvas>
+
+    <details>
+      <summary>What is this?</summary>
+      <p><b>The construction.</b> <span class="m">Q</span> is the equilateral hexagon with 3-fold symmetry whose corners are alternately <span class="m">β</span> and 240° − <span class="m">β</span>. Its corners lie at two distances from its centre, <span class="f"><span class="m">r</span><sub>1</sub> = sin(120° − <span class="m">β</span>/2) / sin 60°</span> and <span class="f"><span class="m">r</span><sub>2</sub> = sin(<span class="m">β</span>/2) / sin 60°</span> (side 1). Put a copy at each point of a triangular lattice of spacing <span class="m">D</span>, corners towards the six neighbours. This can be done in two ways, which differ by a turn of 60°: that choice is the spin. Any <span class="m">β</span> strictly between 60° and 180° will do, and any <span class="f"><span class="m">D</span> &gt; 2 max(<span class="m">r</span><sub>1</sub>, <span class="m">r</span><sub>2</sub>)</span>, with no upper limit. The sliders also reach the ends: at <span class="m">β</span> = 60° or 180° <span class="m">Q</span> is a triangle, and at the smallest <span class="m">D</span> a side of <span class="m">P</span> has length 0. On each edge of the lattice the two copies leave a segment of length <span class="m">D</span> minus the two distances that meet there.</p>
+      <p>The gap at a triangle of the lattice is a hexagon: three sides of the three <span class="m">Q</span> and three such segments. If the three spins are equal, every segment has length <span class="f"><span class="m">D</span> − <span class="m">r</span><sub>1</sub> − <span class="m">r</span><sub>2</sub></span> and the gap has 3-fold symmetry. If they are not, the segments are <span class="f"><span class="m">x</span> = <span class="m">D</span> − 2<span class="m">r</span><sub>1</sub></span>, <span class="f"><span class="m">z</span> = <span class="m">D</span> − 2<span class="m">r</span><sub>2</sub></span> and <span class="f"><span class="m">y</span> = (<span class="m">x</span> + <span class="m">z</span>)/2</span>, and the six possible gaps are one hexagon <span class="m">P</span> in its three turns and their mirror images. Its corners are <span class="f">180° − <span class="m">β</span>/2</span> and <span class="f">60° + <span class="m">β</span>/2</span>, three of each. So with <span class="m">Q</span> and <span class="m">P</span> alone, a choice of spins is a tiling exactly when no triangle of the lattice, pointing up or down, has three equal spins.</p>
+      <p><b>The model.</b> These are the ground states of the antiferromagnetic Ising model on the triangular lattice, where neighbouring spins want to differ and no triangle can satisfy all three of its edges. A spin can turn exactly when its six neighbours alternate; in the tiling, a copy of <span class="m">Q</span> turns by 60° and its six neighbours are replaced by their mirror images. The number of states grows like e<sup>0.3231 <span class="m">N</span></sup> for <span class="m">N</span> spins (G. H. Wannier, <i>Antiferromagnetism. The triangular Ising net</i>, Physical Review 79 (1950), 357–364; the constant is (2/π) ∫<sub>0</sub><sup>π/3</sup> log(2 cos <span class="m">ω</span>) d<span class="m">ω</span> = 0.3231, the value of the erratum, Physical Review B 7 (1973), 5017; the 1950 paper prints 0.3383). Every triangle has exactly one edge with equal spins. That edge is the side <span class="m">y</span> shared by two copies of <span class="m">P</span>; joined along it, the pairs form the rhombi of a tiling by rhombi of three directions, the familiar picture of a stack of cubes (move the slider <b>Tiles ↔ rhombi</b>, or press L). The sides of the rhombi are the edges of the lattice between unequal spins; a rhombus is drawn lighter or darker according to its direction. <b>Stripes</b> is a state in which no spin can turn. <b>Corner</b> is a state of the whole plane without a period: three sectors of stripes, whose rhombi are the three faces of one cube meeting at a corner. Only the spin at the corner can turn, and <b>Play</b> wears the corner away from there (it acts within 24 steps of it). <b>Play</b> turns random spins; apart from Corner, the page shows a state with period 30 in both directions.</p>
+      <p><b>What is established.</b> That these are tilings is elementary (above), and the page checks it numerically: <code>__spins.check()</code> in the console. That the pair has <i>no other</i> tilings of any kind, edge to edge or not, has a proof by hand for every <span class="m">β</span> except 120° and ten values (66⅔°, 72°, 80°, 85⁵⁄₇°, 90° and their images under <span class="m">β</span> → 240° − <span class="m">β</span>). The idea: every corner of the two hexagons is 120° + <span class="m">c</span>·(<span class="m">β</span> − 120°) with <span class="m">c</span> = 1, −1 for <span class="m">Q</span> and −½, ½ for <span class="m">P</span>, so corners can fill 360° only as <span class="m">β</span> + <span class="m">a</span> + <span class="m">a</span> or (240° − <span class="m">β</span>) + <span class="m">b</span> + <span class="m">b</span>, and can never fill 180°. So three tiles meet at every vertex, exactly one of them a <span class="m">Q</span>; each side shared by two <span class="m">P</span> then lies on the line joining the centres of two <span class="m">Q</span>, which are at distance <span class="m">D</span>; the centres form the lattice and the <span class="m">P</span> are the gaps. The proof has not been checked by a second person. An exact computation on the combinatorial data of the pair agrees with it: on small tori the number of all tilings is three times the number of ground states (18, 60, 360, 234 and 2,652 tilings). At the ten exceptional angles other kinds of vertex become possible; a computer search found no tiling that uses one, which is not a proof. Every tiling uses both mirror images of <span class="m">P</span>. Neither hexagon tiles the plane alone unless <span class="m">β</span> = 120°.</p>
+      <p><b>Where it comes from.</b> The pair turned up on 28 December 2026 in a computer census of the tilings by pairs of convex hexagons (Kyle Ormsby with Claude; unpublished): a two-parameter family, <span class="m">β</span> and <span class="m">D</span>. A short search of the literature found no earlier appearance; that is not a claim that it is new. A companion page, on a pair of hexagons with the rule on the upward triangles only, and other tile pairs with rules of this kind, is <i>ising-tile-pairs</i>.</p>
+      <p>Drag to move, wheel or pinch to zoom, double-click to reset. Keys: Space, R, T, S, C, F, L.</p>
+    </details>
+  </div>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ---------- the mathematics ----------
+// Lattice points site(u, v) = D (u + v/2, v sqrt(3)/2).  Q with spin s has its corners in the directions 60 k degrees (k = 0..5), at distance r1 if k + s is even, r2 if odd;
+// r1 belongs to the corners beta, r2 to the corners 240 - beta (sine rule in the triangle centre, corner, corner; the side of Q is 1).
+// The gap at a triangle A, B, C (counter-clockwise): on each edge the points at the two radii, in order.  Its three sides on the edges have the kinds (r1,r1), (r1,r2), (r2,r2) if the spins are
+// not all equal (lengths x, y, z), and (r1,r2) three times if they are.  The handedness of P is the cyclic order of the kinds.
+const S60 = Math.sin(Math.PI / 3), N = 30, NB = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+const radii = beta => [Math.sin((120 - beta / 2) * Math.PI / 180) / S60, Math.sin(beta / 2 * Math.PI / 180) / S60];
+const mod = (a, n) => ((a % n) + n) % n;
+function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function geometry(beta, gapw){
+  const [r1, r2] = radii(beta), D = 2 * Math.max(r1, r2) + gapw, rho = (s, k) => (mod(k + s, 2) === 0 ? r1 : r2);
+  const site = (u, v) => [D * (u + v / 2), D * v * S60], E = [0, 1, 2, 3, 4, 5].map(k => [Math.cos(k * Math.PI / 3), Math.sin(k * Math.PI / 3)]);
+  const Q = (u, v, s) => { const c = site(u, v); return E.map((e, k) => [c[0] + rho(s, k) * e[0], c[1] + rho(s, k) * e[1]]); };
+  // triangle: up = (u,v), (u+1,v), (u,v+1); down = (u+1,v), (u+1,v+1), (u,v+1).  dirs: the direction index of each edge A->B, B->C, C->A
+  const TRI = [{d: [[0, 0], [1, 0], [0, 1]], k: [0, 2, 4]}, {d: [[1, 0], [1, 1], [0, 1]], k: [1, 3, 5]}];
+  const gap = (u, v, t, sp) => {                                              // sp: the three spins; returns polygon, kinds of the three edge sides, handedness, and the index of the side y
+    const T = TRI[t], out = [], kind = [];
+    for (let n = 0; n < 3; n++){
+      const a = site(u + T.d[n][0], v + T.d[n][1]), b = site(u + T.d[(n + 1) % 3][0], v + T.d[(n + 1) % 3][1]), k = T.k[n], e = E[k], ra = rho(sp[n], k), rb = rho(sp[(n + 1) % 3], k + 3);
+      out.push([a[0] + ra * e[0], a[1] + ra * e[1]], [b[0] - rb * e[0], b[1] - rb * e[1]]); kind.push((ra === r1 ? 0 : 1) + (rb === r1 ? 0 : 1));
+    }
+    const i0 = kind.indexOf(0); return {W: out, kind, mixed: !(sp[0] === sp[1] && sp[1] === sp[2]), hand: i0 < 0 ? 0 : (kind[(i0 + 1) % 3] === 1 ? 0 : 1), yEdge: kind.indexOf(1)};
+  };
+  return {beta, D, r1, r2, x: D - 2 * r1, y: D - r1 - r2, z: D - 2 * r2, a: 180 - beta / 2, b: 60 + beta / 2, site, Q, gap, TRI};
+}
+const areaOf = W => { let s = 0; for (let i = 0; i < W.length; i++){ const p = W[i], q = W[(i + 1) % W.length]; s += p[0] * q[1] - q[0] * p[1]; } return s / 2; };
+const inside = (W, p) => { let c = false; for (let i = 0, j = W.length - 1; i < W.length; j = i++){ const a = W[i], b = W[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+// sides and corners of a polygon in order; two polygons are congruent if these words agree up to a rotation of the indices, read forwards or backwards
+function word(W){ const n = W.length, s = [], a = []; for (let k = 0; k < n; k++){ const p = W[mod(k - 1, n)], q = W[k], r = W[(k + 1) % n]; s.push(Math.hypot(r[0] - q[0], r[1] - q[1])); let t = Math.atan2(p[1] - q[1], p[0] - q[0]) - Math.atan2(r[1] - q[1], r[0] - q[0]); a.push(mod(t * 180 / Math.PI, 360)); } return [s, a]; }
+function congruent(V, W, tol = 1e-9){ const [s, a] = word(V), [t, b] = word(W), n = V.length; for (let sh = 0; sh < n; sh++){ let f = true, g = true; for (let k = 0; k < n; k++){ if (Math.abs(s[(k + sh) % n] - t[k]) > tol || Math.abs(a[(k + sh) % n] - b[k]) > tol) f = false; if (Math.abs(s[mod(sh - k - 1, n)] - t[k]) > tol || Math.abs(a[mod(sh - k, n)] - b[k]) > tol) g = false; } if (f || g) return true; } return false; }
+
+// ---------- state ----------
+const st = {beta: 84, gapw: 0.85, s: new Uint8Array(N * N), G: null, hover: null, bad: [], msg: '', free: false, loz: 0, lozTo: null, play: false, nfree: 0, flips: 0, mode: 'torus', fl: new Set(), co: [0, 0]};
+const view = {cx: 0, cy: 0, zoom: 60};                                        // centre in units of D, pixels per D
+let dirty = true, dirtySide = true;
+const rnd = mulberry(20261228);
+// Two kinds of state.  'torus': spins with period N in both directions, in st.s.  'corner': the plane, not periodic: the corner state below with the spins in st.fl turned.
+// Corner (written with its corner at (0, 0); the page puts it at the lattice point st.co nearest the middle of the picture): the three sectors between the rays from (0, 0) at 0, 120, 240 degrees are striped along the directions 60, 0, 120 degrees: spin = u, v, u + v mod 2.  The three stripe patterns agree on the
+// three lines through (0, 0), so no triangle has three equal spins.  Its rhombi: one direction in each sector, the three faces of a cube at a corner.  Only the spin at (0, 0) can turn.
+const cornerSpin = (u, v) => mod(v >= 0 && u + v >= 0 ? u : u <= 0 && u + v <= 0 ? v : u + v, 2), key = (u, v) => (u + 4096) * 8192 + v + 4096, wrap = x => st.mode === 'corner' ? x : mod(x, N);
+const RW = 24, WIN = []; for (let u = -RW; u <= RW; u++) for (let v = -RW; v <= RW; v++) if (Math.abs(u + v) <= RW) WIN.push([u, v]);      // in corner mode Play and the counts act within RW steps of the corner
+const spin = (u, v) => st.mode === 'corner' ? cornerSpin(u - st.co[0], v - st.co[1]) ^ (st.fl.has(key(u, v)) ? 1 : 0) : st.s[mod(u, N) * N + mod(v, N)];
+const canFlip = (u, v) => { for (let k = 0; k < 6; k++) if (spin(u + NB[k][0], v + NB[k][1]) === spin(u + NB[(k + 1) % 6][0], v + NB[(k + 1) % 6][1])) return false; return true; };
+const flip = (u, v) => { if (st.mode === 'corner'){ const k = key(u, v); if (!st.fl.delete(k)) st.fl.add(k); } else st.s[mod(u, N) * N + mod(v, N)] ^= 1; };
+// the triangles round (u, v) that would hold three equal spins after turning it: [u, v, type]
+function blockers(u, v){ const out = [], n = 1 - spin(u, v), T = [[u, v, 0, [1, 0], [0, 1]], [u - 1, v, 1, [0, 1], [-1, 1]], [u - 1, v, 0, [-1, 1], [-1, 0]], [u - 1, v - 1, 1, [-1, 0], [0, -1]], [u, v - 1, 0, [0, -1], [1, -1]], [u, v - 1, 1, [1, -1], [1, 0]]];
+  for (const [a, b, t, p, q] of T) if (spin(u + p[0], v + p[1]) === n && spin(u + q[0], v + q[1]) === n) out.push([a, b, t]); return out; }
+const near = () => WIN.map(([a, b]) => [a + st.co[0], b + st.co[1]]), freeSites = () => near().filter(([u, v]) => canFlip(u, v));
+function countFree(){ if (st.mode === 'corner'){ st.nfree = freeSites().length; return; } let n = 0; for (let u = 0; u < N; u++) for (let v = 0; v < N; v++) if (canFlip(u, v)) n++; st.nfree = n; }
+const TOR = []; for (let u = 0; u < N; u++) for (let v = 0; v < N; v++) TOR.push([u, v]);
+const legal = () => { for (const [u, v] of (st.mode === 'corner' ? near() : TOR)){ const a = spin(u, v), b = spin(u + 1, v), c = spin(u, v + 1), d = spin(u + 1, v + 1); if ((a === b && b === c) || (b === d && d === c)) return false; } return true; };
+function preset(name){
+  st.mode = name === 'corner' ? 'corner' : 'torus'; st.fl.clear();
+  if (st.mode === 'corner'){ const v = Math.round(view.cy / S60); st.co = [Math.round(view.cx - v / 2), v]; }      // the corner goes to the middle of the picture; the view is left alone
+  if (st.mode === 'torus') for (let u = 0; u < N; u++) for (let v = 0; v < N; v++){ const k = mod(u - v, 3); st.s[u * N + v] = name === 'stripes' ? v % 2 : k === 0 ? 0 : k === 1 ? 1 : name === 'random' ? (rnd() < 0.5 ? 1 : 0) : 0; }
+  if (name === 'random') shuffle(300 * N * N);
+  st.bad = []; st.msg = ''; st.flips = 0; countFree(); dirty = dirtySide = true;
+}
+function shuffle(n){ let done = 0;
+  if (st.mode === 'corner'){ for (let k = 0; k < n; k++){ const F = freeSites(); if (!F.length) break; const [u, v] = F[Math.floor(rnd() * F.length)]; flip(u, v); done++; } st.flips += done; return done; }
+  for (let k = 0; k < n; k++){ const u = Math.floor(rnd() * N), v = Math.floor(rnd() * N); if (canFlip(u, v)){ flip(u, v); done++; } } st.flips += done; return done; }
+function tryFlip(u, v){
+  if (canFlip(u, v)){ flip(u, v); st.flips++; st.bad = []; st.msg = ''; countFree(); dirty = dirtySide = true; return true; }
+  st.bad = blockers(u, v); st.msg = 'This spin cannot turn: ' + (st.bad.length === 1 ? 'the marked gap' : 'the ' + st.bad.length + ' marked gaps') + ' would see three equal spins.';
+  clearTimeout(tryFlip.t); tryFlip.t = setTimeout(() => { st.bad = []; st.msg = ''; dirty = dirtySide = true; }, 2400); dirty = dirtySide = true; return false;
+}
+// the spacing: every D > 2 max(r1, r2) gives a tiling; at equality a side of P has length 0 and two Q touch at a corner; there is no largest D.  The slider t in [0, 1) is stretched: D - 2 max(r1, r2) = 1.2 t / (1 - t).
+const gapOf = t => 1.2 * t / (1 - t), sliderOf = g => g / (g + 1.2);
+// Play has nothing to do in a state where no spin can turn (Stripes): say so instead of running silently
+function frozen(){ st.play = false; st.msg = 'Nothing to play: in this state no single spin can turn. Try Random, Three sublattices or Corner.'; dirtySide = true; clearTimeout(tryFlip.t); tryFlip.t = setTimeout(() => { st.msg = ''; dirtySide = true; }, 4000); }
+function setShape(beta, gapw){ st.beta = beta; st.gapw = gapw; st.G = geometry(beta, gapw); dirty = dirtySide = true; }
+
+// ---------- drawing ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function fit(cv){ const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } return [r.width, r.height, d]; }
+function resetView(){ const r = $('tiling').getBoundingClientRect(); view.zoom = Math.min(r.width, r.height) / 9.5; view.cx = 0; view.cy = 0; dirty = true; }
+function poly(g, W, X, Y){ g.beginPath(); for (let i = 0; i < W.length; i++){ const x = X(W[i][0]), y = Y(W[i][1]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); }
+function draw(){
+  const cv = $('tiling'), [w, h, d] = fit(cv), g = cv.getContext('2d'), G = st.G, D = G.D, s = view.zoom / D; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const C = {}; for (const n of ['Q0', 'Q1', 'P0', 'P1', 'L0', 'L1', 'L2', 'edge', 'accent', 'ink', 'paper']) C[n] = css('--' + n);
+  const X = x => (x - view.cx * D) * s + w / 2, Y = y => (view.cy * D - y) * s + h / 2;
+  // the lattice points in view: v from the height, u from the width
+  const yT = view.cy + h / 2 / view.zoom, yB = view.cy - h / 2 / view.zoom, v0 = Math.floor(yB / S60) - 2, v1 = Math.ceil(yT / S60) + 2, xl = view.cx - w / 2 / view.zoom, xr = view.cx + w / 2 / view.zoom;
+  g.lineJoin = 'round'; g.lineWidth = Math.max(0.5, Math.min(1.5, view.zoom / 55)); g.strokeStyle = C.edge; const bad = new Set(st.bad.map(b => wrap(b[0]) + ',' + wrap(b[1]) + ',' + b[2])), marks = [];
+  // the rhombi.  An edge of the lattice between equal spins, in direction k = 0, 1, 2 (0, 60, 120 degrees), is the short diagonal of a rhombus A, D, B, C: the two triangles on that edge.
+  // blend b = st.loz: 0 tiles; 1 the rhombi alone, shaded by direction as the faces of cubes; between, the tiles fade over the shaded rhombi and the sides of the rhombi are drawn in full from b = 0.3 on.
+  const b = st.loz, tA = b <= 0.2 ? 1 : Math.max(0, 1 - (b - 0.2) / 0.8), rA = Math.min(1, b / 0.3), cA = 1 - tA, rh = [], bonds = [];
+  if (b > 0) for (let v = v0; v <= v1; v++){
+    const u0 = Math.floor(xl - v / 2) - 2, u1 = Math.ceil(xr - v / 2) + 2;
+    for (let u = u0; u <= u1; u++) for (let k = 0; k < 3; k++){
+      const A = G.site(u, v), B = G.site(u + NB[k][0], v + NB[k][1]);
+      if (spin(u, v) === spin(u + NB[k][0], v + NB[k][1])) rh.push([[A, G.site(u + NB[(k + 5) % 6][0], v + NB[(k + 5) % 6][1]), B, G.site(u + NB[k + 1][0], v + NB[k + 1][1])], k]); else bonds.push([A, B]);
+    }
+  }
+  const face = [1, 0, 2];                                                      // direction of the short diagonal -> shade: 60 degrees light, 0 middle, 120 dark
+  if (cA > 0) for (const [W, k] of rh){ poly(g, W, X, Y); g.fillStyle = C['L' + face[k]]; g.fill(); }
+  g.globalAlpha = tA;
+  if (tA > 0) for (let v = v0; v <= v1; v++){
+    const u0 = Math.floor(xl - v / 2) - 2, u1 = Math.ceil(xr - v / 2) + 2;
+    for (let u = u0; u <= u1; u++){
+      for (let t = 0; t < 2; t++){
+        const T = G.TRI[t], sp = T.d.map(e => spin(u + e[0], v + e[1])), P = G.gap(u, v, t, sp);
+        poly(g, P.W, X, Y); g.fillStyle = !P.mixed ? C.accent : C['P' + P.hand]; g.fill(); g.stroke();
+        if (bad.has(wrap(u) + ',' + wrap(v) + ',' + t)) marks.push(P.W);
+      }
+    }
+  }
+  if (tA > 0) for (let v = v0; v <= v1; v++){
+    const u0 = Math.floor(xl - v / 2) - 2, u1 = Math.ceil(xr - v / 2) + 2;
+    for (let u = u0; u <= u1; u++){ const sv = spin(u, v); poly(g, G.Q(u, v, sv), X, Y); g.fillStyle = C['Q' + sv]; g.fill(); g.stroke(); }
+  }
+  if (rA > 0){
+    g.globalAlpha = rA; g.beginPath(); for (const [A, B] of bonds){ g.moveTo(X(A[0]), Y(A[1])); g.lineTo(X(B[0]), Y(B[1])); }
+    g.lineCap = 'round'; g.strokeStyle = C.ink; g.lineWidth = Math.max(1.1, Math.min(3, view.zoom / 26)); g.stroke(); g.strokeStyle = C.edge;
+  }
+  g.globalAlpha = 1; const thin = Math.max(0.5, Math.min(1.5, view.zoom / 55)); g.lineWidth = thin;
+  for (let v = v0; v <= v1; v++){
+    const u0 = Math.floor(xl - v / 2) - 2, u1 = Math.ceil(xr - v / 2) + 2;
+    for (let u = u0; u <= u1; u++){
+      const sv = spin(u, v), c = G.site(u, v), hov = st.hover && st.hover[0] === u && st.hover[1] === v, can = canFlip(u, v);
+      if (hov){ if (tA > 0.4) poly(g, G.Q(u, v, sv), X, Y); else { g.beginPath(); g.arc(X(c[0]), Y(c[1]), view.zoom * 0.3, 0, 7); } g.fillStyle = can ? C.ink : C.accent; g.globalAlpha = 0.22; g.fill(); g.globalAlpha = 1; }
+      if (cA > 0){ g.beginPath(); g.arc(X(c[0]), Y(c[1]), Math.max(2.2, view.zoom * 0.095), 0, 7); g.globalAlpha = cA; g.fillStyle = C['Q' + sv]; g.fill(); g.lineWidth = 1; g.stroke(); g.lineWidth = thin; g.globalAlpha = 1; }   // the spin, at a corner of the rhombi
+      if (st.free && can){ g.beginPath(); g.arc(X(c[0]), Y(c[1]), Math.max(1.6, view.zoom * 0.055), 0, 7); g.fillStyle = C.paper; g.fill(); g.lineWidth = 1; g.stroke(); g.lineWidth = thin; }
+    }
+  }
+  if (marks.length){ g.strokeStyle = C.accent; g.lineWidth = 3.2; for (const W of marks){ poly(g, W, X, Y); g.stroke(); } }
+}
+function drawShapes(){
+  const cv = $('shapes'), [w, h, d] = fit(cv), g = cv.getContext('2d'), G = st.G; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const P = G.gap(0, 0, 0, [0, 0, 1]).W, Pm = P.map(p => [-p[0], p[1]]), items = [[G.Q(0, 0, 0), '--Q0', 'Q, spin up'], [G.Q(0, 0, 1), '--Q1', 'Q, spin down'], [P, '--P0', 'P'], [Pm, '--P1', 'P mirrored']];
+  const size = Math.max(...items.map(([W]) => Math.max(Math.max(...W.map(p => p[0])) - Math.min(...W.map(p => p[0])), Math.max(...W.map(p => p[1])) - Math.min(...W.map(p => p[1]))))), s = Math.min(w / 4.5, (h - 26) / 1.08) / size;
+  g.font = '12.5px Georgia, serif'; g.textAlign = 'center'; g.lineJoin = 'round';
+  items.forEach(([W, col, name], n) => { const cx = (Math.max(...W.map(p => p[0])) + Math.min(...W.map(p => p[0]))) / 2, cy = (Math.max(...W.map(p => p[1])) + Math.min(...W.map(p => p[1]))) / 2, ox = w * (n + 0.5) / 4, oy = (h - 18) / 2;
+    poly(g, W, x => ox + (x - cx) * s, y => oy - (y - cy) * s); g.fillStyle = css(col); g.fill(); g.strokeStyle = css('--edge'); g.lineWidth = 1; g.stroke(); g.fillStyle = css('--soft'); g.fillText(name, ox, h - 7); });
+}
+function drawRule(){
+  const cv = $('rule'), [w, h, d] = fit(cv), g = cv.getContext('2d'), G = st.G; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const cases = [[[0, 0, 1], 'not all equal: P'], [[0, 0, 0], 'all equal: another hexagon']], s = Math.min(w / 2 / (G.D + 2 * G.r1 + 0.3), (h - 26) / (G.D * S60 + 2 * G.r1 + 0.2)); g.font = '12.5px Georgia, serif'; g.textAlign = 'center'; g.lineJoin = 'round';
+  cases.forEach(([sp, name], n) => { const ox = w * (n + 0.5) / 2, oy = (h - 18) / 2, c = [G.D / 2, G.D * S60 / 3], X = x => ox + (x - c[0]) * s, Y = y => oy - (y - c[1]) * s, P = G.gap(0, 0, 0, sp);
+    g.save(); g.beginPath(); g.rect(ox - w / 4 + 2, 2, w / 2 - 4, h - 22); g.clip();
+    poly(g, P.W, X, Y); g.fillStyle = css(P.mixed ? '--P0' : '--soft'); g.globalAlpha = P.mixed ? 1 : 0.5; g.fill(); g.globalAlpha = 1; g.strokeStyle = css('--edge'); g.lineWidth = 1; g.stroke();
+    [[0, 0], [1, 0], [0, 1]].forEach((e, i) => { poly(g, G.Q(e[0], e[1], sp[i]), X, Y); g.fillStyle = css('--Q' + sp[i]); g.fill(); g.stroke(); });
+    g.restore(); g.fillStyle = css('--soft'); g.fillText(name, ox, h - 7); });
+}
+function drawSide(){
+  drawShapes(); drawRule(); const G = st.G, f = v => v.toFixed(3);
+  $('oBeta').textContent = st.beta.toFixed(1) + '°'; $('oGap').textContent = 'D = ' + G.D.toFixed(2);
+  $('nTiles').innerHTML = '<span class="m">Q</span>: side 1, corners ' + st.beta.toFixed(1) + '° and ' + (240 - st.beta).toFixed(1) + '°. <span class="m">P</span>: sides <span class="f">(' + f(G.x) + ', 1, ' + f(G.y) + ', 1, ' + f(G.z) + ', 1)</span>, corners ' + G.a.toFixed(1) + '° and ' + G.b.toFixed(1) + '°.' + (Math.abs(st.beta - 120) < 0.3 ? ' At 120° the two spins look alike.' : st.beta <= 60 || st.beta >= 180 ? ' At this end <span class="m">Q</span> is a triangle of side 2: three of its corners are flat.' : '') + (st.gapw < 1e-9 ? ' At the smallest spacing the copies of <span class="m">Q</span> touch at corners and <span class="m">P</span> ' + (Math.abs(st.beta - 120) < 1e-9 ? 'is a triangle.' : 'has lost a side.') : '');
+  $('status').innerHTML = st.msg ? '<b>' + st.msg + '</b>' : (st.mode === 'corner' ? (st.nfree === 1 ? 'One spin can turn' : st.nfree + ' spins can turn') + ' within ' + RW + ' steps of the corner.' : st.nfree + ' of the ' + N * N + ' spins can turn' + (st.nfree === 0 ? ': the state is frozen, and Play does nothing here.' : '.')) + (st.flips ? ' Turned so far: ' + st.flips + '.' : '');
+  $('oLoz').textContent = st.loz < 0.05 ? 'tiles' : st.loz > 0.95 ? 'cubes' : 'both'; $('sLoz').value = st.loz;
+  $('bPlay').textContent = st.play ? 'Pause' : 'Play'; $('bPlay').classList.toggle('on', st.play);
+}
+let last = 0;
+function frame(t){
+  if (st.lozTo !== null){ const d = st.lozTo - st.loz; if (Math.abs(d) < 0.02){ st.loz = st.lozTo; st.lozTo = null; } else st.loz += d * 0.14; dirty = dirtySide = true; }
+  if (st.play && st.nfree === 0) frozen();
+  if (st.play && t - last > 45){ last = t; if (shuffle(14)){ countFree(); dirty = dirtySide = true; } }
+  if (dirty){ draw(); dirty = false; } if (dirtySide){ drawSide(); dirtySide = false; } requestAnimationFrame(frame);
+}
+
+// ---------- interaction ----------
+const world = (cv, e) => { const r = cv.getBoundingClientRect(), D = st.G.D; return [((e.clientX - r.left - r.width / 2) / view.zoom + view.cx) * D, (view.cy - (e.clientY - r.top - r.height / 2) / view.zoom) * D]; };
+function siteAt(p){ const G = st.G, v = Math.round(p[1] / (G.D * S60)), u = Math.round(p[0] / G.D - v / 2); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (inside(G.Q(u + a, v + b, spin(u + a, v + b)), p)) return [u + a, v + b]; return null; }
+(function wire(){
+  const cv = $('tiling'), ptrs = new Map(); let moved = 0, pinch = 0;
+  const clampZoom = () => { const r = cv.getBoundingClientRect(), m = Math.min(r.width, r.height); view.zoom = Math.max(m / 34, Math.min(m / 2.5, view.zoom)); };
+  const setHover = c => { const same = (c === null && st.hover === null) || (c && st.hover && c[0] === st.hover[0] && c[1] === st.hover[1]); if (same) return; st.hover = c; cv.style.cursor = c && !canFlip(c[0], c[1]) ? 'not-allowed' : 'pointer'; dirty = true; };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  cv.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)){ setHover(siteAt(world(cv, e))); return; }
+    const q = ptrs.get(e.pointerId), dx = e.clientX - q[0], dy = e.clientY - q[1]; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2){ const [a, b] = [...ptrs.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 0){ view.zoom *= dd / pinch; clampZoom(); } pinch = dd; moved = 99; dirty = true; return; }
+    moved += Math.abs(dx) + Math.abs(dy); if (moved > 5){ view.cx -= dx / view.zoom; view.cy += dy / view.zoom; dirty = true; }
+  });
+  const up = e => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); pinch = 0; if (moved <= 5 && e.type === 'pointerup'){ const c = siteAt(world(cv, e)); if (c) tryFlip(c[0], c[1]); else { st.msg = 'A copy of <i>P</i> is determined by the three spins beside it. Click a copy of <i>Q</i>.'; dirtySide = true; clearTimeout(tryFlip.t); tryFlip.t = setTimeout(() => { st.msg = ''; dirtySide = true; }, 2200); } } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => setHover(null));
+  cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), px = e.clientX - r.left - r.width / 2, py = e.clientY - r.top - r.height / 2, z0 = view.zoom; view.zoom *= Math.exp(-e.deltaY * 0.0015); clampZoom(); view.cx += px / z0 - px / view.zoom; view.cy -= py / z0 - py / view.zoom; dirty = true; }, {passive: false});
+  cv.addEventListener('dblclick', resetView);
+  const play = () => { if (!st.play && st.nfree === 0){ frozen(); return; } st.play = !st.play; dirtySide = true; };
+  $('bPlay').onclick = play; $('bRandom').onclick = () => preset('random'); $('bThree').onclick = () => preset('three'); $('bStripes').onclick = () => preset('stripes'); const corner = () => preset('corner'); $('bCorner').onclick = corner; $('bView').onclick = resetView;
+  $('cFree').addEventListener('change', e => { st.free = e.target.checked; dirty = true; }); $('sLoz').addEventListener('input', e => { st.loz = +e.target.value; st.lozTo = null; dirty = dirtySide = true; });
+  const stepRhombi = () => { const now = st.lozTo === null ? st.loz : st.lozTo; st.lozTo = now < 0.25 ? 0.5 : now < 0.75 ? 1 : 0; };       // L: tiles -> both -> cubes -> tiles
+  const shape = () => setShape(+$('sBeta').value, gapOf(+$('sGap').value)); $('sBeta').addEventListener('input', shape); $('sGap').addEventListener('input', shape);
+  window.addEventListener('keydown', e => {
+    if (e.target.matches('input[type=range], select, textarea')) return; if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase();
+    if (k === ' ') play(); else if (k === 'r') preset('random'); else if (k === 't') preset('three'); else if (k === 's') preset('stripes'); else if (k === 'c') corner();
+    else if (k === 'f'){ st.free = !st.free; $('cFree').checked = st.free; dirty = true; } else if (k === 'l') stepRhombi(); else return; e.preventDefault();
+  });
+  window.addEventListener('resize', () => { dirty = dirtySide = true; });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { dirty = dirtySide = true; });
+})();
+
+// ---------- boot ----------
+// debug hook.  __spins.check(): every triangle mixed; every gap congruent to one P and convex; every Q convex; area of Q + 2 P = area of a lattice cell; random points lie in exactly one tile.
+window.__spins = {st, view, geometry, canFlip, tryFlip, preset, shuffle, legal, setShape, congruent, word, setRhombi(b){ st.loz = b; st.lozTo = null; dirty = dirtySide = true; },
+  // rhombi(): every triangle has exactly one edge between equal spins, so the rhombi on those edges cover every triangle once
+  rhombi(){ let bad = 0, n = 0; for (let u = 0; u < N; u++) for (let v = 0; v < N; v++){ const a = spin(u, v), b = spin(u + 1, v), c = spin(u, v + 1), d = spin(u + 1, v + 1); if ((a === b) + (b === c) + (c === a) !== 1) bad++; if ((b === d) + (d === c) + (c === b) !== 1) bad++; for (let k = 0; k < 3; k++) if (a === spin(u + NB[k][0], v + NB[k][1])) n++; } return {trianglesNotCoveredOnce: bad, rhombi: n, sites: N * N}; },
+  check(n = 2000){ const G = st.G, ref = G.gap(0, 0, 0, [0, 0, 1]).W, r = mulberry(11); let notP = 0, notConvex = 0, cover = 0;
+    const tiles = (u, v) => { const out = [G.Q(u, v, spin(u, v))]; for (let t = 0; t < 2; t++) out.push(G.gap(u, v, t, G.TRI[t].d.map(e => spin(u + e[0], v + e[1]))).W); return out; };
+    for (let u = 0; u < N; u++) for (let v = 0; v < N; v++){ const T = tiles(u, v); for (let k = 1; k < 3; k++) if (!congruent(T[k], ref)) notP++; for (const W of T) if (Math.max(...word(W)[1]) >= 180) notConvex++; }
+    for (let k = 0; k < n; k++){ const p = [(r() * 8 - 4) * G.D, (r() * 8 - 4) * G.D], v = Math.round(p[1] / (G.D * S60)), u = Math.round(p[0] / G.D - v / 2); let c = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const W of tiles(u + a, v + b)) if (inside(W, p)) c++; if (c !== 1) cover++; }
+    return {legal: legal(), gapsNotP: notP, notConvex, pointsNotCoveredOnce: cover, areaError: Math.abs(areaOf(G.Q(0, 0, 0)) + 2 * areaOf(ref) - G.D * G.D * S60), flippable: st.nfree}; }};
+$('sBeta').value = st.beta; $('sGap').value = sliderOf(st.gapw); setShape(st.beta, st.gapw); preset('random'); resetView(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
