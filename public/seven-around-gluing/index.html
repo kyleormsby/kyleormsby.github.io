@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gluing the seven-around tiling</title>
+<meta name="claude:search" content="Animated 3D demo in a vaporwave style: the hyperbolic {3,7} tiling lies as a Poincaré disk on a neon grid floor, then its triangles lift off layer by layer and glue onto the polyhedron made of icosahedra and octahedral tunnels with seven triangles at every corner. Play, pause or scrub the animation, choose how many layers, and glue onto the whole periodic polyhedron or onto one period of 56 faces. Also called the universal cover wrapping onto a pseudo-Platonic polyhedron.">
+<link rel="stylesheet" href="/vendor/fonts/fonts.css">
+<style>
+/* one visual world (vaporwave, dark only): a wide stage with the grid, a control deck, four read-outs, two notes */
+:root{color-scheme:dark;--night:#12062b;--deep:#1d0b45;--ink:#f6eaff;--soft:#c3a9e8;--pink:#ff71ce;--cyan:#01cdfe;--mint:#05ffa1;--violet:#b967ff;--lemon:#fffb96;
+  --display:"Orbitron","Eurostile","Trebuchet MS",sans-serif;--mono:"VT323","Courier New",monospace;--body:"Trebuchet MS","Lucida Grande",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:#2a0f55}
+html,body{margin:0}
+body{background:linear-gradient(180deg,var(--night),var(--deep) 60%,#2a0f55);background-attachment:fixed;color:var(--ink);font:16px/1.55 var(--body);padding:24px 16px 56px;min-height:100%}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+p{margin:0;max-width:65ch}
+:focus-visible{outline:2px solid var(--lemon);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-direction:column;gap:6px}
+.jp{font-family:var(--mono);font-size:20px;letter-spacing:.5em;color:var(--cyan);text-shadow:0 0 8px rgba(1,205,254,.6)}
+h1{font-weight:900;font-size:clamp(26px,4.6vw,44px);line-height:1.1;letter-spacing:.06em;text-transform:uppercase;
+  background:linear-gradient(180deg,var(--lemon) 0%,var(--pink) 45%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(1,205,254,.55)) drop-shadow(0 0 14px rgba(255,113,206,.35))}
+.lede{color:var(--soft)}
+</style>
+<header>
+  <div class="jp" lang="ja">七つの三角形</div>
+  <h1>Gluing the seven-around tiling</h1>
+  <p class="lede">The hyperbolic tiling {3,7} starts as a disk on the floor. Its triangles lift off layer by layer and glue onto a polyhedron that also has seven unit triangles at every corner.</p>
+</header>
+
+<style>
+.stage{position:relative;aspect-ratio:16/10;width:100%;border:2px solid var(--pink);border-radius:6px;overflow:hidden;
+  box-shadow:0 0 0 2px var(--night),0 0 0 4px var(--cyan),0 0 34px rgba(255,113,206,.35);
+  background:linear-gradient(180deg,#14063a 0%,#3a1272 38%,#a4359f 62%,#ff6fa5 78%,#ffb36b 100%)}
+@media (max-width:640px){.stage{aspect-ratio:4/5}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.stage canvas.dragging{cursor:grabbing}
+.tag{position:absolute;left:12px;bottom:10px;font:20px/1 var(--mono);color:var(--lemon);text-shadow:0 0 6px rgba(0,0,0,.8);pointer-events:none}
+.hint{position:absolute;right:12px;bottom:10px;font:18px/1 var(--mono);color:var(--ink);opacity:.8;text-shadow:0 0 6px rgba(0,0,0,.8);pointer-events:none}
+.fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+</style>
+<div class="stage">
+  <canvas id="view" aria-label="Animation of the tiling lifting off the floor and gluing onto the polyhedron"></canvas>
+  <div class="tag" id="tag" aria-live="polite"></div>
+  <div class="hint">drag to turn · scroll to zoom</div>
+  <div class="fallback" id="noGL">This browser did not give the page a WebGL canvas, so the animation cannot be drawn.</div>
+</div>
+
+<style>
+.deck{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;padding:14px 16px;border:1px solid var(--violet);border-radius:6px;background:rgba(18,6,43,.72)}
+.group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.group>label:first-child,.group>.name{font:12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+input[type=range]{accent-color:var(--pink)}
+#time{width:min(320px,60vw)} #layers{width:130px}
+output{font:22px/1 var(--mono);color:var(--lemon);min-width:1.2em}
+button{font:700 13px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--night);background:linear-gradient(180deg,var(--lemon),var(--pink));border:0;border-radius:4px;padding:9px 16px;cursor:pointer;box-shadow:0 3px 0 var(--cyan)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--cyan);border-radius:4px;overflow:hidden}
+.seg label{padding:6px 12px;font-size:14px;cursor:pointer;border-left:1px solid var(--cyan);color:var(--ink)}
+.seg label:first-of-type{border-left:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+label{background:var(--cyan);color:var(--night);font-weight:600}
+.seg input:focus-visible+label{outline:2px solid var(--lemon);outline-offset:-2px}
+</style>
+<div class="deck">
+  <div class="group"><button type="button" id="play">Play</button><label for="time" class="name">Time</label><input type="range" id="time" min="0" max="1000" step="1" value="0"></div>
+  <div class="group"><label for="layers">Layers</label><input type="range" id="layers" min="2" max="7" step="1" value="5"><output id="layersOut" for="layers">5</output></div>
+  <div class="group"><span class="name" id="ontoName">Glue onto</span>
+    <div class="seg" role="radiogroup" aria-labelledby="ontoName">
+      <input type="radio" name="onto" id="ontoAll" value="all" checked><label for="ontoAll">the whole polyhedron</label>
+      <input type="radio" name="onto" id="ontoCell" value="cell"><label for="ontoCell">one period</label>
+    </div></div>
+  <div class="group"><span class="name" id="colName">Colour</span>
+    <div class="seg" role="radiogroup" aria-labelledby="colName">
+      <input type="radio" name="col" id="colLayer" value="layer" checked><label for="colLayer">layer</label>
+      <input type="radio" name="col" id="colBlock" value="block"><label for="colBlock">block</label>
+    </div></div>
+</div>
+
+<style>
+.figures{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:760px){.figures{grid-template-columns:repeat(2,1fr)}}
+.fig{border:1px solid var(--pink);border-radius:6px;padding:10px 14px;background:rgba(18,6,43,.72);display:flex;flex-direction:column;gap:2px}
+.fig b{font:400 38px/1 var(--mono);color:var(--mint);text-shadow:0 0 10px rgba(5,255,161,.45);font-variant-numeric:tabular-nums}
+.fig span{font-size:13px;color:var(--soft)}
+</style>
+<div class="figures">
+  <div class="fig"><b id="nTiles">0</b><span>triangles in the tiling</span></div>
+  <div class="fig"><b id="nLanded">0</b><span>have landed</span></div>
+  <div class="fig"><b id="nFaces">0</b><span>faces of the polyhedron covered</span></div>
+  <div class="fig"><b id="nGlued">0</b><span>landed on a face already taken</span></div>
+</div>
+
+<style>
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px}
+@media (max-width:760px){.notes{grid-template-columns:1fr}}
+.notes h2{font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pink);margin-bottom:6px}
+.notes div{display:flex;flex-direction:column;gap:8px}
+.notes p{color:var(--ink)}
+</style>
+<section class="notes">
+  <div>
+    <h2>What moves</h2>
+    <p>Every corner of the tiling travels in a straight line from its place in the Poincaré disk to its place on the polyhedron. The centre goes first and each layer follows, so the sheet stays in one piece while it wraps. The triangles start at their sizes in the disk and end as unit equilateral triangles.</p>
+    <p>The polyhedron is icosahedra at the sites of the diamond lattice joined by octahedral tunnels. The faint wireframe shows where the faces are waiting.</p>
+  </div>
+  <div>
+    <h2>What glues</h2>
+    <p>The map is locally one-to-one but not globally. A walk round a tunnel brings a later part of the sheet back to faces that are already covered, and it lands on top of them. The last counter shows how many triangles did that.</p>
+    <p>One period of the polyhedron has 56 faces: two icosahedra and four tunnels. Choose one period to see the whole tiling pile onto those 56 faces. Three of the tunnels then end in mid-air, because their far ends belong to the next copy.</p>
+  </div>
+</section>
+
+</div>
+<script src="/vendor/three/r128/three.min.js"></script>
+<script>
+// ---- core.js: the polyhedron M, the {3,7} tiling X, and the covering map X -> M ----
+const PHI = (1 + Math.sqrt(5)) / 2;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+// The polyhedron: unit icosahedra at the sites of the diamond lattice, joined by
+// octahedral tunnels. One period holds 24 corners and 56 triangles.
+function buildPolyhedron() {
+  const iv = [];
+  for (const s1 of [1, -1]) for (const s2 of [1, -1]) {
+    iv.push([0, s1 / 2, s2 * PHI / 2], [s1 / 2, s2 * PHI / 2, 0], [s2 * PHI / 2, 0, s1 / 2]);
+  }
+  const s = (1 + PHI + Math.SQRT2) / 3;                 // bond = s·(±1,±1,±1)
+  const bonds = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(d => mul(d, s));
+  const periods = [1, 2, 3].map(k => sub(bonds[0], bonds[k]));
+  const base = iv.concat(iv.map(v => add(v, bonds[0])));  // 0..11 site A, 12..23 site B
+  const pos = (i, sh) => [0, 1, 2].map(c => base[i][c] + sh[0] * periods[0][c] + sh[1] * periods[1][c] + sh[2] * periods[2][c]);
+  const antipode = iv.map(v => iv.findIndex(w => dist(w, mul(v, -1)) < 1e-9));
+  const bondOf = tri => {                                // which bond a face of the icosahedron points along
+    const c = mul(add(add(iv[tri[0]], iv[tri[1]]), iv[tri[2]]), 1 / 3);
+    for (let k = 0; k < 4; k++) {
+      const cs = dot(c, bonds[k]) / Math.hypot(...c) / Math.hypot(...bonds[k]);
+      if (cs > 1 - 1e-9) return k; if (cs < -1 + 1e-9) return -1 - k;
+    }
+    return null;
+  };
+  const icoFaces = [];
+  for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++)
+    if (Math.abs(dist(iv[a], iv[b]) - 1) < 1e-9 && Math.abs(dist(iv[a], iv[c]) - 1) < 1e-9 && Math.abs(dist(iv[b], iv[c]) - 1) < 1e-9)
+      icoFaces.push([a, b, c]);
+  const faces = [];                                      // {v:[{i,sh}×3], block:'ico'|'oct'}
+  const orient = (f, centre) => {                        // outward = away from the solid's centre
+    const p = f.map(v => pos(v.i, v.sh));
+    const n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+    const c = mul(add(add(p[0], p[1]), p[2]), 1 / 3);
+    return dot(n, sub(c, centre)) > 0 ? f : [f[0], f[2], f[1]];
+  };
+  const Z = [0, 0, 0];
+  for (const t of icoFaces) {
+    const k = bondOf(t);
+    if (!(k !== null && k >= 0)) faces.push({ v: orient(t.map(i => ({ i, sh: Z })), [0, 0, 0]), block: 'ico' });
+    if (!(k !== null && k < 0)) faces.push({ v: orient(t.map(i => ({ i: i + 12, sh: Z })), bonds[0]), block: 'ico' });
+    if (k !== null && k >= 0) {                          // tunnel from site A along bond k
+      const sh = [0, 0, 0]; if (k > 0) sh[k - 1] = -1;
+      const A = t.map(i => ({ i, sh: Z })), B = t.map(i => ({ i: 12 + antipode[i], sh }));
+      const centre = mul(bonds[k], 0.5);
+      for (let m = 0; m < 3; m++) {
+        const j = (m + 1) % 3, l = (m + 2) % 3;
+        faces.push({ v: orient([A[j], A[l], B[m]], centre), block: 'oct' });
+        faces.push({ v: orient([B[j], B[l], A[m]], centre), block: 'oct' });
+      }
+    }
+  }
+  // the seven neighbours of each corner, in order round the corner (seen from outside)
+  const next = Array.from({ length: 24 }, () => new Map());
+  const key = (i, sh) => i + '|' + sh[0] + ',' + sh[1] + ',' + sh[2];
+  const R = [-1, 0, 1];
+  for (const f of faces) for (const a of R) for (const b of R) for (const c of R) {
+    const g = f.v.map(v => ({ i: v.i, sh: [v.sh[0] + a, v.sh[1] + b, v.sh[2] + c] }));
+    for (let m = 0; m < 3; m++) {
+      const v = g[m];
+      if (v.sh[0] || v.sh[1] || v.sh[2]) continue;
+      next[v.i].set(key(g[(m + 1) % 3].i, g[(m + 1) % 3].sh), g[(m + 2) % 3]);
+      next[v.i].set('obj' + key(g[(m + 1) % 3].i, g[(m + 1) % 3].sh), g[(m + 1) % 3]);
+    }
+  }
+  const rings = next.map(mp => {
+    const start = [...mp.keys()].find(k => !k.startsWith('obj'));
+    const ring = []; let k = start;
+    for (let n = 0; n < 7; n++) { ring.push(mp.get('obj' + k)); const nx = mp.get(k); k = key(nx.i, nx.sh); }
+    if (k !== start) throw new Error('ring does not close');
+    return ring;
+  });
+  return { base, periods, bonds, pos, faces, rings, key };
+}
+
+// The {3,7} tiling in the Poincaré disk, out to N layers, with the image of every corner.
+function buildCover(M, N) {
+  const r0 = Math.sqrt(1 - Math.pow(Math.sin(Math.PI / 7) / 0.5, 2));   // tanh(edge/2)
+  const V = { x: [], y: [], layer: [], img: [], ring: [] };
+  const grid = new Map();
+  const cell = (x, y) => { const d = 1 - x * x - y * y; return [Math.floor(2 * x / d * 2), Math.floor(2 * y / d * 2)]; };
+  const find = (x, y) => {
+    const [cx, cy] = cell(x, y), d = 1 - x * x - y * y, X = 2 * x / d, Y = 2 * y / d;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const l = grid.get((cx + a) + ',' + (cy + b)); if (!l) continue;
+      for (const id of l) { const e = 1 - V.x[id] ** 2 - V.y[id] ** 2; if (Math.hypot(2 * V.x[id] / e - X, 2 * V.y[id] / e - Y) < 0.3) return id; }
+    }
+    return -1;
+  };
+  const make = (x, y, layer, img) => {
+    const id = V.x.length; V.x.push(x); V.y.push(y); V.layer.push(layer); V.img.push(img); V.ring.push(null);
+    const [cx, cy] = cell(x, y), k = cx + ',' + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(id); return id;
+  };
+  const shift = (o, sh) => ({ i: o.i, sh: [o.sh[0] + sh[0], o.sh[1] + sh[1], o.sh[2] + sh[2]] });
+  const same = (a, b) => a.i === b.i && a.sh[0] === b.sh[0] && a.sh[1] === b.sh[1] && a.sh[2] === b.sh[2];
+  make(0, 0, 0, { i: 0, sh: [0, 0, 0] });
+  const tris = [], seen = new Set(); let clashes = 0;
+  for (let v = 0; v < V.x.length; v++) {
+    if (V.layer[v] >= N) break;
+    const vx = V.x[v], vy = V.y[v];
+    let ux, uy, k0;
+    const mring = M.rings[V.img[v].i].map(o => shift(o, V.img[v].sh));
+    if (v === 0) { ux = r0; uy = 0; k0 = 0; }
+    else { const p = V.parent[v]; ux = V.x[p]; uy = V.y[p]; k0 = mring.findIndex(o => same(o, V.img[p])); if (k0 < 0) throw new Error('parent image not adjacent'); }
+    // w0 = (u - v)/(1 - conj(v) u)
+    let nr = ux - vx, ni = uy - vy, dr = 1 - (vx * ux + vy * uy), di = -(vx * uy - vy * ux);
+    let dd = dr * dr + di * di, wr = (nr * dr + ni * di) / dd, wi = (ni * dr - nr * di) / dd;
+    const ring = [];
+    for (let k = 0; k < 7; k++) {
+      const c = Math.cos(2 * Math.PI * k / 7), s = Math.sin(2 * Math.PI * k / 7);
+      const ar = wr * c - wi * s, ai = wr * s + wi * c;
+      // z = (a + v)/(1 + conj(v) a)
+      nr = ar + vx; ni = ai + vy; dr = 1 + (vx * ar + vy * ai); di = vx * ai - vy * ar; dd = dr * dr + di * di;
+      const zx = (nr * dr + ni * di) / dd, zy = (ni * dr - nr * di) / dd;
+      const img = mring[(k0 + k) % 7];
+      let id = find(zx, zy);
+      if (id < 0) { id = make(zx, zy, V.layer[v] + 1, img); (V.parent || (V.parent = []))[id] = v; }
+      else if (!same(V.img[id], img)) clashes++;
+      ring.push(id);
+    }
+    V.ring[v] = ring;
+    for (let k = 0; k < 7; k++) {
+      const t = [v, ring[k], ring[(k + 1) % 7]], srt = t.slice().sort((a, b) => a - b), tk = srt.join(',');
+      if (seen.has(tk)) continue; seen.add(tk);
+      const im = t.map(id => V.img[id]);
+      const fk = im.map(o => M.key(o.i, o.sh)).sort().join(';');
+      const blocks = new Set(im.map(o => (o.i < 12 ? 'A' : 'B') + o.sh.join(',')));
+      tris.push({ v: t, born: 1 + Math.min(...t.map(id => V.layer[id])), face: fk, block: blocks.size === 1 ? 'ico' : 'oct' });
+    }
+  }
+  return { V, tris, clashes };
+}
+if (typeof module !== 'undefined') module.exports = { buildPolyhedron, buildCover, add, sub, mul, dot, cross, dist };
+
+</script>
+<script>
+// ---------- data ----------
+const NMAX = 7, M = buildPolyhedron(), X = buildCover(M, NMAX), V = X.V, T = X.tris;
+const posOf = o => M.pos(o.i, o.sh);
+const LAYER = ['#ff71ce', '#ff8ad8', '#d67bff', '#9b7bff', '#5c9dff', '#01cdfe', '#05ffa1', '#fffb96'];
+const BLOCK = { ico: '#01cdfe', oct: '#ff71ce' };
+// one period: every face is a translate of one of 56 base faces
+const baseFace = new Map();
+const relKey = vs => { const s = vs.slice().sort((a, b) => a.i - b.i), o = s[0].sh; return s.map(v => v.i + ':' + (v.sh[0] - o[0]) + ',' + (v.sh[1] - o[1]) + ',' + (v.sh[2] - o[2])).join(';'); };
+for (const f of M.faces) baseFace.set(relKey(f.v), f.v.slice().sort((a, b) => a.i - b.i)[0].sh);
+for (const t of T) {
+  const im = t.v.map(id => V.img[id]);
+  t.all = im.map(posOf);
+  const first = im.slice().sort((a, b) => a.i - b.i)[0].sh, b = baseFace.get(relKey(im));
+  const a = [first[0] - b[0], first[1] - b[1], first[2] - b[2]];
+  t.cell = im.map(o => M.pos(o.i, [o.sh[0] - a[0], o.sh[1] - a[1], o.sh[2] - a[2]]));
+  t.cellKey = relKey(im) + '|' + b.join();
+  t.lay = t.v.map(id => V.layer[id]);
+}
+
+const state = { n: 5, onto: 'all', col: 'layer', t: 0, playing: false };
+const STAG = 1, DUR = 2.4;
+let tiles = [], total = 1, floorZ = 0, diskR = 4, centre = [0, 0, 0], rad = 3;
+
+// ---------- scene ----------
+const canvas = document.getElementById('view');
+let renderer = null, scene, camera, mesh, lines, ghost = null, floor = null, posAttr, norAttr, linAttr;
+const cam = { theta: -1.0, phi: 1.12, r: 20, target: [0, 0, 0] };
+function init() {
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { renderer = null; }
+  if (!renderer) { document.getElementById('noGL').style.display = 'flex'; return; }
+  renderer.setClearColor(0x000000, 0);
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(36, 1.6, 0.1, 600); camera.up.set(0, 0, 1); scene.add(camera);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+  const a = new THREE.DirectionalLight(0xff9fe0, 0.4); a.position.set(-1, 0.6, 0.8); camera.add(a);
+  const b = new THREE.DirectionalLight(0x8fe9ff, 0.36); b.position.set(1, 0.2, 0.6); camera.add(b);
+}
+function size() {
+  if (!renderer) return; const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+function dispose(o) { if (!o) return; scene.remove(o); o.traverse(c => { c.geometry && c.geometry.dispose(); c.material && c.material.dispose(); }); }
+
+function rebuild() {
+  tiles = T.filter(t => t.born <= state.n);
+  const end = t => state.onto === 'all' ? t.all : t.cell;
+  // centre the target, size the floor disk
+  let c = [0, 0, 0], k = 0; for (const t of tiles) for (const p of end(t)) { c = add(c, p); k++; } centre = mul(c, 1 / k);
+  rad = 0; for (const t of tiles) for (const p of end(t)) rad = Math.max(rad, dist(p, centre));
+  diskR = Math.max(3.4, rad * 1.15); floorZ = -(rad + 1.8);
+  // stacking order on each face: who lands first stays on top
+  const seen = new Map();
+  const order = tiles.slice().sort((a, b) => Math.max(...a.lay) - Math.max(...b.lay) || a.born - b.born);
+  for (const t of order) {
+    const key = state.onto === 'all' ? t.face : t.cellKey, r = seen.get(key) || 0; seen.set(key, r + 1); t.rank = r; t.key = key;
+    const e = end(t).map(p => sub(p, centre)), nrm = cross(sub(e[1], e[0]), sub(e[2], e[0])), l = Math.hypot(...nrm);
+    t.E = e.map(p => sub(p, mul(nrm, 0.004 * Math.min(r, 12) / l)));
+    t.S = t.v.map(id => [diskR * V.x[id], diskR * V.y[id], floorZ]);
+    t.arrive = Math.max(...t.lay) * STAG + DUR;
+  }
+  total = state.n * STAG + DUR;
+  if (!renderer) return;
+  dispose(mesh); dispose(lines); dispose(ghost); dispose(floor);
+  const n = tiles.length, col = new Float32Array(n * 9);
+  tiles.forEach((t, i) => { const cc = new THREE.Color(state.col === 'layer' ? LAYER[t.born - 1] : BLOCK[t.block]); for (let m = 0; m < 3; m++) { col[i * 9 + m * 3] = cc.r; col[i * 9 + m * 3 + 1] = cc.g; col[i * 9 + m * 3 + 2] = cc.b; } });
+  const g = new THREE.BufferGeometry(); posAttr = new THREE.BufferAttribute(new Float32Array(n * 9), 3); norAttr = new THREE.BufferAttribute(new Float32Array(n * 9), 3);
+  g.setAttribute('position', posAttr); g.setAttribute('normal', norAttr); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  mesh = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 30, specular: 0x221133 })); mesh.frustumCulled = false; scene.add(mesh);
+  const lg = new THREE.BufferGeometry(); linAttr = new THREE.BufferAttribute(new Float32Array(n * 18), 3); lg.setAttribute('position', linAttr);
+  lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x1d0b45, transparent: true, opacity: 0.55 })); lines.frustumCulled = false; scene.add(lines);
+  // where the faces are waiting
+  const gp = [];
+  const addFace = p => { for (let m = 0; m < 3; m++) gp.push(...sub(p[m], centre), ...sub(p[(m + 1) % 3], centre)); };
+  if (state.onto === 'cell') for (const f of M.faces) addFace(f.v.map(posOf));
+  else { const K = 4; for (const f of M.faces) for (let a = -K; a <= K; a++) for (let b = -K; b <= K; b++) for (let d = -K; d <= K; d++) {
+    const p = f.v.map(v => M.pos(v.i, [v.sh[0] + a, v.sh[1] + b, v.sh[2] + d])); if (dist(mul(add(add(p[0], p[1]), p[2]), 1 / 3), centre) <= rad + 0.5) addFace(p); } }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
+  ghost = new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x8fe9ff, transparent: true, opacity: 0.22 })); scene.add(ghost);
+  // neon floor: grid and the rim of the disk
+  floor = new THREE.Group();
+  const grid = new THREE.GridHelper(diskR * 14, 56, 0xff71ce, 0xff71ce); grid.rotation.x = Math.PI / 2; grid.position.z = floorZ - 0.02; grid.material.transparent = true; grid.material.opacity = 0.42; floor.add(grid);
+  const rim = []; for (let i = 0; i <= 160; i++) rim.push(new THREE.Vector3(diskR * Math.cos(i * Math.PI / 80), diskR * Math.sin(i * Math.PI / 80), floorZ));
+  floor.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rim), new THREE.LineBasicMaterial({ color: 0x01cdfe })));
+  scene.add(floor); scene.fog = new THREE.Fog(0x7a2a8f, diskR * 5, diskR * 12);
+  cam.target = [0, 0, floorZ * 0.45]; cam.r = Math.max(diskR, rad) * 3.1 + Math.abs(floorZ) * 0.9;
+  document.getElementById('nTiles').textContent = tiles.length.toLocaleString('en-US');
+}
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+function frame() {
+  const tau = state.t * total;
+  if (renderer) {
+    const P = posAttr.array, N = norAttr.array, L = linAttr.array, q = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i];
+      for (let m = 0; m < 3; m++) { const e = ease((tau - t.lay[m] * STAG) / DUR), s = t.S[m], d = t.E[m]; for (let c = 0; c < 3; c++) q[m][c] = s[c] + (d[c] - s[c]) * e; }
+      const ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], uz = q[1][2] - q[0][2], vx = q[2][0] - q[0][0], vy = q[2][1] - q[0][1], vz = q[2][2] - q[0][2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      for (let m = 0; m < 3; m++) {
+        const o = i * 9 + m * 3; P[o] = q[m][0]; P[o + 1] = q[m][1]; P[o + 2] = q[m][2]; N[o] = nx; N[o + 1] = ny; N[o + 2] = nz;
+        const lo = i * 18 + m * 6, b = q[(m + 1) % 3]; L[lo] = q[m][0]; L[lo + 1] = q[m][1]; L[lo + 2] = q[m][2]; L[lo + 3] = b[0]; L[lo + 4] = b[1]; L[lo + 5] = b[2];
+      }
+    }
+    posAttr.needsUpdate = norAttr.needsUpdate = linAttr.needsUpdate = true;
+    const [tx, ty, tz] = cam.target, sp = Math.sin(cam.phi);
+    camera.position.set(tx + cam.r * sp * Math.cos(cam.theta), ty + cam.r * sp * Math.sin(cam.theta), tz + cam.r * Math.cos(cam.phi)); camera.lookAt(tx, ty, tz);
+    renderer.render(scene, camera);
+  }
+  let landed = 0; const faces = new Set();
+  for (const t of tiles) if (t.arrive <= tau + 1e-9) { landed++; faces.add(t.key); }
+  const f = n => n.toLocaleString('en-US');
+  document.getElementById('nLanded').textContent = f(landed); document.getElementById('nFaces').textContent = f(faces.size); document.getElementById('nGlued').textContent = f(landed - faces.size);
+  const layer = Math.min(state.n, Math.max(0, Math.floor(tau / STAG)));
+  document.getElementById('tag').textContent = state.t <= 0 ? 'flat in the disk' : state.t >= 1 ? 'glued' : 'lifting layer ' + Math.max(1, layer);
+}
+
+// ---------- playback ----------
+const time = document.getElementById('time'), playBtn = document.getElementById('play');
+let last = 0;
+function label() { playBtn.textContent = state.playing ? 'Pause' : state.t >= 1 ? 'Replay' : 'Play'; }
+function tick(now) {
+  if (!state.playing) return;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  state.t = Math.min(1, state.t + dt / (5 + 1.6 * state.n)); time.value = Math.round(state.t * 1000); frame();
+  if (state.t >= 1) { state.playing = false; label(); return; }
+  requestAnimationFrame(tick);
+}
+function play() { if (state.t >= 1) state.t = 0; state.playing = true; last = performance.now(); label(); requestAnimationFrame(tick); }
+playBtn.addEventListener('click', () => { if (state.playing) { state.playing = false; label(); } else play(); });
+time.addEventListener('input', () => { state.playing = false; state.t = time.value / 1000; label(); frame(); });
+const layers = document.getElementById('layers');
+layers.addEventListener('input', () => { state.n = +layers.value; document.getElementById('layersOut').textContent = state.n; rebuild(); frame(); });
+for (const r of document.querySelectorAll('input[name=onto]')) r.addEventListener('change', () => { if (r.checked) { state.onto = r.value; rebuild(); frame(); } });
+for (const r of document.querySelectorAll('input[name=col]')) r.addEventListener('change', () => { if (r.checked) { state.col = r.value; rebuild(); frame(); } });
+
+// ---------- camera ----------
+let drag = null; const touches = new Map();
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, pinch: 0 }; canvas.classList.add('dragging'); });
+canvas.addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (drag.pinch) cam.r = Math.min(300, Math.max(3, cam.r * drag.pinch / d)); drag.pinch = d; if (!state.playing) frame(); return; }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  cam.theta -= dx * 0.008; cam.phi = Math.min(Math.PI - 0.05, Math.max(0.05, cam.phi - dy * 0.008)); if (!state.playing) frame();
+});
+const release = e => { touches.delete(e.pointerId); if (!touches.size) { drag = null; canvas.classList.remove('dragging'); } else drag.pinch = 0; };
+canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.r = Math.min(300, Math.max(3, cam.r * Math.exp(e.deltaY * 0.0012))); if (!state.playing) frame(); }, { passive: false });
+
+// ---------- start ----------
+init(); size(); rebuild(); frame(); label();
+new ResizeObserver(() => { size(); if (!state.playing) frame(); }).observe(canvas.parentElement);
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
